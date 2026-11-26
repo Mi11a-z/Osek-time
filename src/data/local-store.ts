@@ -62,13 +62,13 @@ export async function publishSharedPost(input: {
   }
 }
 
-export function toggleSharedLike(postId: number) {
+export function toggleSharedLike(postId: number, liked?: boolean) {
   const before = localStore.getSnapshot().posts.find((post) => post.id === postId);
-  if (!before || !localStore.toggleLocalLike(postId)) return false;
-  const liked = !before.liked;
+  const nextLiked = liked ?? (before ? !before.liked : undefined);
+  if (nextLiked === undefined) return false;
   void sharedApiRequest(`/api/posts/${postId}/likes`, {
     method: "POST",
-    body: JSON.stringify({ ...identity(), liked }),
+    body: JSON.stringify({ ...identity(), liked: nextLiked }),
   }).then(syncSharedPosts).catch(async (error: unknown) => {
     await syncSharedPosts();
     localStore.setExternalError(error instanceof Error ? error.message : "Не удалось обновить лайк.");
@@ -77,7 +77,6 @@ export function toggleSharedLike(postId: number) {
 }
 
 export function addSharedComment(postId: number, text: string, isAnonymous: boolean) {
-  if (!localStore.addLocalComment(postId, text, isAnonymous)) return false;
   void sharedApiRequest(`/api/posts/${postId}/comments`, {
     method: "POST",
     body: JSON.stringify({ ...identity(), text, isAnonymous }),
@@ -90,8 +89,8 @@ export function addSharedComment(postId: number, text: string, isAnonymous: bool
 
 export function deleteSharedComment(postId: number, index: number, expectedComments?: readonly LocalComment[]) {
   const post = localStore.getSnapshot().posts.find((entry) => entry.id === postId);
-  const comment = post?.comments[index];
-  if (!comment || !localStore.deleteLocalComment(postId, index, expectedComments)) return false;
+  const comment = expectedComments?.[index] ?? post?.comments[index];
+  if (!comment) return false;
   void sharedApiRequest(`/api/posts/${postId}/comments`, {
     method: "DELETE",
     body: JSON.stringify({ ...identity(), commentId: comment.id }),
@@ -103,8 +102,6 @@ export function deleteSharedComment(postId: number, index: number, expectedComme
 }
 
 export function deleteSharedPost(postId: number) {
-  const post = localStore.getSnapshot().posts.find((entry) => entry.id === postId);
-  if (!post?.isOwn || !localStore.deleteLocalPost(postId)) return false;
   void sharedApiRequest(`/api/posts/${postId}`, {
     method: "DELETE",
     body: JSON.stringify(identity()),
@@ -116,7 +113,6 @@ export function deleteSharedPost(postId: number) {
 }
 
 export function editSharedPost(postId: number, text: string) {
-  if (!localStore.editLocalPost(postId, text)) return false;
   void sharedApiRequest(`/api/posts/${postId}`, {
     method: "PATCH",
     body: JSON.stringify({ ...identity(), text: text.trim() }),

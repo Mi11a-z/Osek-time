@@ -30,7 +30,7 @@ const compactCardClass = "[border:var(--borders-thin)_solid_var(--colors-card-bo
 export function PostCard({ post, variant, onHashtagClick, onCityClick }: PostCardProps) {
   const router = useRouter();
   const [showComments, setShowComments] = useState(false);
-  const interactions = usePostInteractions(post.id);
+  const interactions = usePostInteractions(post.id, post);
   const views = usePostViews(post.id);
   const { profile, error } = useLocalData();
   const { role, removed, blocked } = useModeration();
