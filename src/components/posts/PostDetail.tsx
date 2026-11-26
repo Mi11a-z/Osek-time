@@ -10,7 +10,7 @@ import { useModeration, removePost, blockUser } from "../../moderation";
 import { PostMenu } from "../profile/PostMenu";
 import { ReportDialog } from "./ReportDialog";
 import Image from "next/image";
-import { deleteLocalPost, useLocalData } from "../../data/local-store";
+import { deleteSharedPost, useLocalData } from "../../data/local-store";
 import { usePostInteractions } from "../../usePostInteractions";
 import { usePostViews } from "../../usePostViews";
 import { Comments } from "../Comments";
@@ -57,7 +57,7 @@ export function PostDetail({ postId }: { postId: number }) {
             <PostAuthorLabel author={post.author} named={post.named} username={post.authorUsername} href={authorHref} className="block [font-weight:var(--font-weights-heavy)] [font-size:var(--font-sizes-title-small)]" />
             <span className="block text-muted [font-size:var(--font-sizes-meta)]"><CityLink city={post.city} /> · {formatTime(post.minutes)}</span>
           </div>
-          <PostMenu variant="header" onReport={() => setReporting(true)} onDelete={post.isOwn ? () => deleteLocalPost(post.id) : role === "admin" ? () => removePost(post.id, { authorId, author: post.author, postText: post.text }) : undefined} deleteLabel={post.isOwn ? "Удалить публикацию" : "Удалить пост (админ)"} onBlockAuthor={role === "admin" && authorId ? () => blockUser(authorId, post.author) : undefined} />
+          <PostMenu variant="header" onReport={() => setReporting(true)} onDelete={post.isOwn ? () => deleteSharedPost(post.id) : role === "admin" ? () => removePost(post.id, { authorId, author: post.author, postText: post.text }) : undefined} deleteLabel={post.isOwn ? "Удалить публикацию" : "Удалить пост (админ)"} onBlockAuthor={role === "admin" && authorId ? () => blockUser(authorId, post.author) : undefined} />
         </header>
 
         {renderTextWithHashtags(post.text)}

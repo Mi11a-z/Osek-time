@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import Image from "next/image";
 import { Icon } from "../ui/Icon";
 import { readPostImage } from "../../data/read-post-image";
-import { createLocalPost, useLocalData } from "../../data/local-store";
+import { publishSharedPost, useLocalData } from "../../data/local-store";
 import { useModeration } from "../../moderation";
 
 const composerClass = "grid gap-4 p-5 max-[480px]:p-4";
@@ -68,13 +68,14 @@ export function PostComposer({ city, onPublished, variant = "feed" }: PostCompos
   const [readingImage, setReadingImage] = useState(false);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
   const [publishFailed, setPublishFailed] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const { ready, profile, error } = useLocalData();
   const { ready: moderationReady, blocked } = useModeration();
   const isBlocked = blocked.includes(profile.username) || blocked.includes(profile.name);
   const hasPoll = pollQuestion.trim() && pollOptions.filter((option) => option.trim()).length >= 2;
   const pollStarted = Boolean(pollQuestion.trim() || pollOptions.some((option) => option.trim()));
   const pollComplete = !pollStarted || Boolean(hasPoll);
-  const canPublish = !readingImage && ready && moderationReady && !isBlocked && pollComplete && (postText.trim().length > 0 || Boolean(image) || Boolean(hasPoll)) && postText.length <= 5000;
+  const canPublish = !readingImage && !publishing && ready && moderationReady && !isBlocked && pollComplete && (postText.trim().length > 0 || Boolean(image) || Boolean(hasPoll)) && postText.length <= 5000;
 
   useEffect(() => {
     if (!open) return;
@@ -104,10 +105,13 @@ export function PostComposer({ city, onPublished, variant = "feed" }: PostCompos
     }
   }
 
-  function handlePublish() {
+  async function handlePublish() {
     if (!canPublish) return;
     const poll = hasPoll ? { question: pollQuestion.trim(), options: pollOptions.map((option) => option.trim()).filter(Boolean), durationHours: pollDuration, multiple: pollMultiple } : undefined;
-    if (!createLocalPost({ text: postText.trim(), image, poll, isAnonymous, city: city ?? profile.city })) { setPublishFailed(true); return; }
+    setPublishing(true);
+    const published = await publishSharedPost({ text: postText.trim(), image, poll, isAnonymous, city: city ?? profile.city });
+    setPublishing(false);
+    if (!published) { setPublishFailed(true); return; }
     setPublishFailed(false);
     setPostText("");
     setIsAnonymous(!inProfile);
@@ -216,7 +220,7 @@ export function PostComposer({ city, onPublished, variant = "feed" }: PostCompos
           </span>
         </button>
         <button type="button" onClick={handlePublish} disabled={!canPublish} className={`${publishClass} cursor-pointer disabled:cursor-not-allowed disabled:opacity-50`}>
-          Опубликовать
+          {publishing ? "Сохраняем…" : "Опубликовать"}
         </button>
         <p className={privacyClass}>
           <Icon name="lock" className="size-5 [color:var(--colors-lock)] max-[480px]:size-[17px]" />

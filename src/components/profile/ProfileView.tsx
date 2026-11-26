@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import type { ProfileTab } from "../../data/profile";
 import {
-  useLocalData, toggleLocalLike, toggleLocalSaved,
-  deleteLocalPost, editLocalPost, addLocalComment, deleteLocalComment,
+  useLocalData, toggleSharedLike, toggleLocalSaved,
+  deleteSharedPost, editSharedPost, addSharedComment, deleteSharedComment,
   saveLocalProfile, saveLocalAvatar,
 } from "../../data/local-store";
 import { AdminUnlockDialog } from "../admin/AdminUnlockDialog";
@@ -135,9 +135,9 @@ export function ProfileView() {
           <section className="grid [gap:var(--profile-posts-gap)]" aria-label="Публикации">
             {visiblePosts.length === 0 ? <p className="py-[50px] text-center text-muted">{activeTab === "comments" ? "Здесь появятся публикации с вашими комментариями." : "Здесь пока ничего нет."}</p> : visiblePosts.map((post) => post.isOwn ? (
               <ProfilePostCard
-                key={post.id} post={post} onLike={toggleLocalLike} onSave={toggleLocalSaved}
-                onDelete={deleteLocalPost} onEdit={editLocalPost}
-                onAddComment={addLocalComment} onDeleteComment={deleteLocalComment}
+                key={post.id} post={post} onLike={toggleSharedLike} onSave={toggleLocalSaved}
+                onDelete={deleteSharedPost} onEdit={editSharedPost}
+                onAddComment={addSharedComment} onDeleteComment={deleteSharedComment}
               />
             ) : <PostCard key={post.id} post={post} variant={post.image ? "photo" : "short"} />)}
           </section>

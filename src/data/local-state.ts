@@ -244,6 +244,28 @@ export function createLocalStore(getStorage: () => Storage) {
 
   return {
     getSnapshot, subscribe, reload,
+    replacePostsFromServer(serverPosts: LocalPost[]) {
+      getSnapshot();
+      const savedIds = new Set(snapshot.posts.filter((post) => post.saved).map((post) => post.id));
+      const pinnedPost = snapshot.posts.find((post) => post.isOwn && post.pinned)?.id;
+      snapshot = {
+        ...snapshot,
+        posts: serverPosts.map((post) => ({
+          ...post,
+          saved: savedIds.has(post.id),
+          pinned: post.id === pinnedPost,
+          avatar: post.isOwn ? snapshot.avatar ?? post.avatar : post.avatar,
+        })),
+        ready: true,
+        error: null,
+      };
+      emit();
+    },
+    setExternalError(message: string | null) {
+      getSnapshot();
+      snapshot = { ...snapshot, error: message };
+      emit();
+    },
     createLocalPost(input: NewPost) {
       return change((data) => {
         if (input.image !== undefined && !media(input.image)) throw new LocalDataError("Не удалось прочитать изображение. Выберите его ещё раз.");

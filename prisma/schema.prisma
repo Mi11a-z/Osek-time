@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "mysql"
 }
 
 enum Role {
@@ -24,47 +24,79 @@ enum ReportStatus {
 
 model User {
   id           String    @id @default(cuid())
-  username     String    @unique
-  passwordHash String
+  username     String    @unique @db.VarChar(32)
+  displayName  String    @default("") @db.VarChar(100)
+  passwordHash String?   @db.VarChar(255)
   role         Role      @default(USER)
   status       Status    @default(ACTIVE)
   bannedUntil  DateTime?
+  city         String    @default("Астана") @db.VarChar(100)
+  country      String    @default("Казахстан") @db.VarChar(100)
+  bio          String    @default("") @db.VarChar(1000)
+  avatar       String?   @db.LongText
   createdAt    DateTime  @default(now())
 
-  posts   Post[]
-  likes   Like[]
-  reports Report[]
+  posts    Post[]
+  comments Comment[]
+  likes    Like[]
+  reports  Report[]
 }
 
 model Post {
-  id          String   @id @default(cuid())
+  id          BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
   authorId    String
-  content     String
+  content     String   @db.LongText
+  city        String   @default("Астана") @db.VarChar(100)
+  question    String?  @db.VarChar(300)
+  image       String?  @db.LongText
+  imageAlt    String?  @db.VarChar(1000)
+  poll        Json?
   isAnonymous Boolean  @default(false)
   isHidden    Boolean  @default(false)
   hiddenById  String?
+  likesCount  Int      @default(0)
   createdAt   DateTime @default(now())
 
-  author  User     @relation(fields: [authorId], references: [id])
-  likes   Like[]
-  reports Report[]
+  author   User      @relation(fields: [authorId], references: [id])
+  comments Comment[]
+  likes    Like[]
+  reports  Report[]
+
+  @@index([createdAt])
+  @@index([city, createdAt])
+}
+
+model Comment {
+  id          String   @id @default(cuid())
+  postId      BigInt   @db.UnsignedBigInt
+  authorId    String
+  content     String   @db.Text
+  isAnonymous Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id])
+
+  @@index([postId, createdAt])
 }
 
 model Like {
-  userId String
-  postId String
+  userId    String
+  postId    BigInt   @db.UnsignedBigInt
+  createdAt DateTime @default(now())
 
-  user User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
 
   @@id([userId, postId])
+  @@index([postId])
 }
 
 model Report {
   id         String       @id @default(cuid())
-  postId     String
+  postId     BigInt       @db.UnsignedBigInt
   reporterId String
-  reason     String
+  reason     String       @db.VarChar(100)
   status     ReportStatus @default(NEW)
   createdAt  DateTime     @default(now())
 

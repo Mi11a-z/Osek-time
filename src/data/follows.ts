@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 export type FollowGraph = Record<string, string[]>;
 
 const STORAGE_KEY = "osek-follow-graph-v1";
+const EMPTY_FOLLOW_GRAPH: FollowGraph = {};
 let graph: FollowGraph = {};
 let loaded = false;
 const listeners = new Set<() => void>();
@@ -61,7 +62,7 @@ export function setFollowing(source: string, target: string, follow: boolean) {
 }
 
 export function useFollowGraph() {
-  return useSyncExternalStore<FollowGraph>(subscribe, getSnapshot, () => ({}));
+  return useSyncExternalStore<FollowGraph>(subscribe, getSnapshot, () => EMPTY_FOLLOW_GRAPH);
 }
 
 export function followersOf(value: FollowGraph, username: string) {

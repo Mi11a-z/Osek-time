@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { deleteLocalPost, useLocalData, type LocalPost } from "../../data/local-store";
+import { deleteSharedPost, useLocalData, type LocalPost } from "../../data/local-store";
 import { PostPoll } from "./PostPoll";
 import { usePostInteractions } from "../../usePostInteractions";
 import { usePostViews } from "../../usePostViews";
@@ -75,7 +75,7 @@ export function PostCard({ post, variant, onHashtagClick, onCityClick }: PostCar
           <PostMenu
             variant="header"
             onReport={() => setReporting(true)}
-            onDelete={post.isOwn ? () => saveAction(() => deleteLocalPost(post.id)) : isAdmin ? () => removePost(post.id, { authorId, author: post.author, postText: post.text }) : undefined}
+            onDelete={post.isOwn ? () => saveAction(() => deleteSharedPost(post.id)) : isAdmin ? () => removePost(post.id, { authorId, author: post.author, postText: post.text }) : undefined}
             deleteLabel={post.isOwn ? "Удалить публикацию" : "Удалить пост (админ)"}
             onBlockAuthor={isAdmin && authorId ? () => blockUser(authorId, post.author) : undefined}
           />
