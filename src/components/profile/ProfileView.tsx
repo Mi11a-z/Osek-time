@@ -7,6 +7,8 @@ import {
   deleteSharedPost, editSharedPost, addSharedComment, deleteSharedComment,
   saveLocalProfile, saveLocalAvatar,
 } from "../../data/local-store";
+import { AuthForm } from "../auth/AuthForm";
+import { logout } from "../../data/local-store";
 import { AdminUnlockDialog } from "../admin/AdminUnlockDialog";
 import { accountReports, canViewAccountReports, setRole, useModeration } from "../../moderation";
 import { BackHeader } from "../ui/BackHeader";
@@ -62,8 +64,8 @@ export function ProfileView() {
     return account ? [account] : [];
   });
 
-  function persistAvatar(value: string) {
-    if (!saveLocalAvatar(value)) { setAvatarDraft(value); return; }
+  async function persistAvatar(value: string) {
+    if (!await saveLocalAvatar(value)) { setAvatarDraft(value); return; }
     setAvatarDraft(null);
     setAvatarError("");
   }
@@ -116,9 +118,12 @@ export function ProfileView() {
     followers: followerUsernames.length,
   };
 
+  if (ready && !user.username) return <AuthForm />;
+
   return (
     <main className="mx-auto [max-width:var(--layout-profile-max-width)] [padding:var(--layout-profile-padding)]">
       <BackHeader prefix="pf" />
+      <button className="my-3 text-muted underline" onClick={() => { void logout().catch(() => setAvatarError("Не удалось выйти. Повторите попытку.")); }}>Выйти из аккаунта</button>
       {!ready || !moderation.ready ? <p role="status" className="py-[50px] text-center text-muted">Загружаем профиль…</p> : (
         <>
           <ProfileHeader user={user} avatar={avatar} onAvatarChange={handleAvatar} stats={stats} onEdit={() => setEditingProfile(true)} isAdmin={isAdmin} reportsCount={reportsCount} onLeaveModeration={moderation.role === "moderator" ? () => setRole("user") : undefined} onShowFollowing={() => setFollowList("following")} onShowFollowers={() => setFollowList("followers")} />

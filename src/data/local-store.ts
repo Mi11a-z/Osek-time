@@ -1,12 +1,35 @@
 "use client";
 
+import type { AuthUser } from "../lib/auth-types";
 import { useSyncExternalStore } from "react";
 import { createLocalStore, EMPTY_LOCAL_SNAPSHOT, LEGACY_STORAGE_KEYS, LOCAL_STORAGE_KEY } from "./local-state";
 import { sharedApiRequest } from "../lib/shared-api";
 export type { LocalComment, LocalPost, LocalProfile, LocalSnapshot } from "./local-state";
 import type { LocalComment, LocalPost } from "./local-state";
 
-export const localStore = createLocalStore(() => window.localStorage);
+const guest = { name: "", username: "", city: "", country: "", bio: "" };
+let serverUser: AuthUser | null = null;
+let sessionGeneration = 0;
+const memory = new Map<string, string>();
+const storage = { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => { memory.set(key, value); } };
+memory.set(LOCAL_STORAGE_KEY, JSON.stringify({ version: 3, posts: [], profile: guest, avatar: null }));
+export const localStore = createLocalStore(() => storage, true);
+export async function refreshSession() {
+  const generation = sessionGeneration;
+  const { user } = await sharedApiRequest<{ user: AuthUser | null }>("/api/auth/me");
+  if (generation !== sessionGeneration) return;
+  serverUser = user;
+  localStore.setServerIdentity(user ? { name: user.name, username: user.username, city: user.city, country: user.country, bio: user.bio } : guest, user?.avatar ?? null);
+}
+export function getSessionUser() { return serverUser; }
+export async function logout() {
+  sessionGeneration++;
+  await sharedApiRequest("/api/auth/logout", { method: "POST", body: "{}" });
+  serverUser = null;
+  localStore.setServerIdentity(guest, null);
+  await syncSharedPosts();
+}
+
 export const getLocalSnapshot = localStore.getSnapshot;
 let subscribers = 0;
 let sharedSyncTimer: number | undefined;
@@ -14,24 +37,22 @@ let sharedSyncInFlight = false;
 
 export async function syncSharedPosts() {
   if (sharedSyncInFlight) return;
-  const current = localStore.getSnapshot();
-  if (!current.ready) return;
+  if (!localStore.getSnapshot().ready) return;
   sharedSyncInFlight = true;
   try {
-    const query = new URLSearchParams({ username: current.profile.username });
-    const posts = await sharedApiRequest<LocalPost[]>(`/api/posts?${query.toString()}`);
-    const saved = new Set(current.posts.filter((post) => post.saved).map((post) => post.id));
+    await refreshSession();
+    const generation = sessionGeneration;
+    const posts = await sharedApiRequest<LocalPost[]>("/api/posts");
+    if (generation !== sessionGeneration) return;
+    const saved = new Set(localStore.getSnapshot().posts.filter((post) => post.saved).map((post) => post.id));
     localStore.replacePostsFromServer(posts.map((post) => ({ ...post, saved: saved.has(post.id) })));
   } catch (error) {
+    serverUser = null;
+    localStore.setServerIdentity(guest, null);
     localStore.setExternalError(error instanceof Error ? error.message : "Не удалось загрузить публикации из общей базы.");
   } finally {
     sharedSyncInFlight = false;
   }
-}
-
-function identity() {
-  const { profile } = localStore.getSnapshot();
-  return { username: profile.username, displayName: profile.name, city: profile.city };
 }
 
 export async function publishSharedPost(input: {
@@ -41,6 +62,7 @@ export async function publishSharedPost(input: {
   isAnonymous: boolean;
   city?: string;
 }) {
+  if (!serverUser) { window.location.assign("/profile"); return false; }
   try {
     const poll = input.poll ? {
       question: input.poll.question,
@@ -52,7 +74,7 @@ export async function publishSharedPost(input: {
     } : undefined;
     await sharedApiRequest("/api/posts", {
       method: "POST",
-      body: JSON.stringify({ ...input, poll, ...identity() }),
+      body: JSON.stringify({ ...input, poll }),
     });
     await syncSharedPosts();
     return true;
@@ -63,12 +85,13 @@ export async function publishSharedPost(input: {
 }
 
 export function toggleSharedLike(postId: number, liked?: boolean) {
+  if (!serverUser) { window.location.assign("/profile"); return false; }
   const before = localStore.getSnapshot().posts.find((post) => post.id === postId);
   const nextLiked = liked ?? (before ? !before.liked : undefined);
   if (nextLiked === undefined) return false;
   void sharedApiRequest(`/api/posts/${postId}/likes`, {
     method: "POST",
-    body: JSON.stringify({ ...identity(), liked: nextLiked }),
+    body: JSON.stringify({  liked: nextLiked }),
   }).then(syncSharedPosts).catch(async (error: unknown) => {
     await syncSharedPosts();
     localStore.setExternalError(error instanceof Error ? error.message : "Не удалось обновить лайк.");
@@ -77,9 +100,10 @@ export function toggleSharedLike(postId: number, liked?: boolean) {
 }
 
 export function addSharedComment(postId: number, text: string, isAnonymous: boolean) {
+  if (!serverUser) { window.location.assign("/profile"); return false; }
   void sharedApiRequest(`/api/posts/${postId}/comments`, {
     method: "POST",
-    body: JSON.stringify({ ...identity(), text, isAnonymous }),
+    body: JSON.stringify({  text, isAnonymous }),
   }).then(syncSharedPosts).catch(async (error: unknown) => {
     await syncSharedPosts();
     localStore.setExternalError(error instanceof Error ? error.message : "Не удалось сохранить комментарий.");
@@ -88,12 +112,13 @@ export function addSharedComment(postId: number, text: string, isAnonymous: bool
 }
 
 export function deleteSharedComment(postId: number, index: number, expectedComments?: readonly LocalComment[]) {
+  if (!serverUser) { window.location.assign("/profile"); return false; }
   const post = localStore.getSnapshot().posts.find((entry) => entry.id === postId);
   const comment = expectedComments?.[index] ?? post?.comments[index];
   if (!comment) return false;
   void sharedApiRequest(`/api/posts/${postId}/comments`, {
     method: "DELETE",
-    body: JSON.stringify({ ...identity(), commentId: comment.id }),
+    body: JSON.stringify({  commentId: comment.id }),
   }).then(syncSharedPosts).catch(async (error: unknown) => {
     await syncSharedPosts();
     localStore.setExternalError(error instanceof Error ? error.message : "Не удалось удалить комментарий.");
@@ -102,9 +127,10 @@ export function deleteSharedComment(postId: number, index: number, expectedComme
 }
 
 export function deleteSharedPost(postId: number) {
+  if (!serverUser) { window.location.assign("/profile"); return false; }
   void sharedApiRequest(`/api/posts/${postId}`, {
     method: "DELETE",
-    body: JSON.stringify(identity()),
+    body: JSON.stringify({}),
   }).then(syncSharedPosts).catch(async (error: unknown) => {
     await syncSharedPosts();
     localStore.setExternalError(error instanceof Error ? error.message : "Не удалось удалить публикацию.");
@@ -113,9 +139,10 @@ export function deleteSharedPost(postId: number) {
 }
 
 export function editSharedPost(postId: number, text: string) {
+  if (!serverUser) { window.location.assign("/profile"); return false; }
   void sharedApiRequest(`/api/posts/${postId}`, {
     method: "PATCH",
-    body: JSON.stringify({ ...identity(), text: text.trim() }),
+    body: JSON.stringify({  text: text.trim() }),
   }).then(syncSharedPosts).catch(async (error: unknown) => {
     await syncSharedPosts();
     localStore.setExternalError(error instanceof Error ? error.message : "Не удалось сохранить изменения публикации.");
@@ -150,5 +177,17 @@ export function useLocalData() {
 
 export const {
   createLocalPost, toggleLocalLike, toggleLocalSaved, voteLocalPoll, deleteLocalPost, editLocalPost,
-  addLocalComment, deleteLocalComment, saveLocalProfile, saveLocalAvatar, setLocalPinned,
+  addLocalComment, deleteLocalComment, setLocalPinned,
 } = localStore;
+
+export async function saveLocalProfile(profile: import("./local-state").LocalProfile) {
+  return updateProfile(profile);
+}
+export async function saveLocalAvatar(avatar: string | null) { return updateProfile({ avatar }); }
+async function updateProfile(data: object) {
+  try {
+    await sharedApiRequest("/api/auth/me", { method: "PATCH", body: JSON.stringify(data) });
+    await refreshSession();
+    return true;
+  } catch (error) { localStore.setExternalError(error instanceof Error ? error.message : "Не удалось сохранить профиль."); return false; }
+}

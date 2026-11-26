@@ -1,20 +1,19 @@
-import { apiJson, apiOptions, isRecord } from "@/src/lib/api-response";
-import { getOrCreateApiUser } from "@/src/lib/api-user";
+import { apiJson, apiOptions, apiError, readJson, isRecord } from "@/src/lib/api-response";
+import { requireUser } from "@/src/lib/auth";
 import { getPrisma } from "@/src/lib/prisma";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function POST(request: Request, { params }: RouteContext) {
   try {
+    const user = await requireUser(request);
     const { id } = await params;
     const postId = /^\d+$/.test(id) ? BigInt(id) : BigInt(0);
-    const body: unknown = await request.json();
+    const body: unknown = await readJson(request, 12_100_000);
     if (postId <= BigInt(0) || postId > BigInt(Number.MAX_SAFE_INTEGER) || !isRecord(body) || typeof body.liked !== "boolean") {
       return apiJson(request, { error: "Некорректный запрос лайка." }, 400);
     }
 
-    const user = await getOrCreateApiUser({ username: body.username, displayName: body.displayName, city: body.city });
-    if (!user) return apiJson(request, { error: "Укажите корректный ник аккаунта." }, 400);
 
     const prisma = getPrisma();
     const result = await prisma.$transaction(async (transaction) => {
@@ -37,8 +36,7 @@ export async function POST(request: Request, { params }: RouteContext) {
     if (!result) return apiJson(request, { error: "Публикация не найдена." }, 404);
     return apiJson(request, { liked: body.liked, likes: result.likesCount });
   } catch (error) {
-    console.error("POST /api/posts/:id/likes failed", error);
-    return apiJson(request, { error: "Не удалось обновить лайк." }, 500);
+    return apiError(request, error, "Не удалось обновить лайк.");
   }
 }
 

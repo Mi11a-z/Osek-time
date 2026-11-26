@@ -40,6 +40,26 @@ model User {
   comments Comment[]
   likes    Like[]
   reports  Report[]
+  sessions Session[]
+}
+
+model Session {
+  tokenHash String   @id @db.Char(64)
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AuthThrottle {
+  key       String   @id @db.VarChar(100)
+  attempts  Int      @default(1)
+  expiresAt DateTime
+
+  @@index([expiresAt])
 }
 
 model Post {

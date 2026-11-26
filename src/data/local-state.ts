@@ -194,13 +194,14 @@ function read(storage: Storage): LocalData {
   return raw === null ? migrateLegacy(storage) : readCanonical(raw);
 }
 
-export function createLocalStore(getStorage: () => Storage) {
+export function createLocalStore(getStorage: () => Storage, serverMode = false) {
   let snapshot = EMPTY_LOCAL_SNAPSHOT;
   let loaded = false;
   const listeners = new Set<() => void>();
   const emit = () => listeners.forEach((listener) => listener());
 
   function load() {
+    if (serverMode) { snapshot = { ...snapshot, ready: true, profile: { name: "", username: "", city: "", country: "", bio: "" }, posts: [], avatar: null }; loaded = true; return; }
     try { snapshot = { ...read(getStorage()), ready: true, error: null }; }
     catch (error) { snapshot = { ...snapshot, ready: true, error: error instanceof LocalDataError ? error.message : "Не удалось прочитать данные браузера. Проверьте доступ к локальному хранилищу." }; }
     loaded = true;
@@ -216,7 +217,7 @@ export function createLocalStore(getStorage: () => Storage) {
       const storage = getStorage();
       // Never base a write on an old React render: another tab may have saved
       // unrelated changes since then. Invalid persisted data is not replaced.
-      const next = resolveOwnAuthors(update(read(storage)));
+      const next = resolveOwnAuthors(update(serverMode ? snapshot : read(storage)));
       // Own avatars are derived from the profile; storing the same base64 image
       // in every post would multiply localStorage usage unnecessarily.
       const posts = next.posts.map((post) => post.isOwn ? { ...post, avatar: undefined } : post);
@@ -244,6 +245,12 @@ export function createLocalStore(getStorage: () => Storage) {
 
   return {
     getSnapshot, subscribe, reload,
+    setServerIdentity(profile: LocalProfile, avatar: string | null) {
+      const changed = snapshot.profile.username !== profile.username;
+      snapshot = { ...snapshot, ready: true, profile, avatar, posts: changed ? [] : snapshot.posts };
+      loaded = true;
+      emit();
+    },
     replacePostsFromServer(serverPosts: LocalPost[]) {
       getSnapshot();
       const savedIds = new Set(snapshot.posts.filter((post) => post.saved).map((post) => post.id));

@@ -12,7 +12,7 @@ export type ProfileForm = {
 
 type EditProfileModalProps = {
   profile: ProfileForm;
-  onSave: (profile: ProfileForm) => boolean | void;
+  onSave: (profile: ProfileForm) => boolean | void | Promise<boolean | void>;
   onClose: () => void;
   error?: string | null;
 };
@@ -46,9 +46,9 @@ export function EditProfileModal({ profile, onSave, onClose, error }: EditProfil
     form.country.trim().length > 0 &&
     usernameValid;
 
-  function submit() {
+  async function submit() {
     if (!valid) return;
-    const saved = onSave({
+    const saved = await onSave({
       name: form.name.trim(),
       username: form.username.trim(),
       city: form.city.trim(),
@@ -78,7 +78,7 @@ export function EditProfileModal({ profile, onSave, onClose, error }: EditProfil
           Юзернейм
           <div className="relative">
             <span className="pointer-events-none absolute left-3.5 top-1/2 mt-[3px] -translate-y-1/2 text-muted">@</span>
-            <input value={form.username} onChange={setUsername} maxLength={20} className={`${inputClass} pl-8`} />
+            <input readOnly value={form.username} onChange={setUsername} maxLength={20} className={`${inputClass} pl-8`} />
           </div>
         </label>
         {!usernameValid && (

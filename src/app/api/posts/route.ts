@@ -1,15 +1,13 @@
 import type { Prisma } from "@prisma/client";
-import { apiJson, apiOptions, isRecord } from "@/src/lib/api-response";
-import { getOrCreateApiUser } from "@/src/lib/api-user";
+import { apiJson, apiOptions, apiError, readJson, isRecord } from "@/src/lib/api-response";
+import { currentUser, requireUser } from "@/src/lib/auth";
 import { getPrisma } from "@/src/lib/prisma";
 import { postInclude, serializePost } from "@/src/lib/post-api";
-import { ensureDemoPosts } from "@/src/lib/seed-posts";
 
 export async function GET(request: Request) {
   try {
-    await ensureDemoPosts();
     const prisma = getPrisma();
-    const viewer = new URL(request.url).searchParams.get("username")?.toLowerCase();
+    const viewer = await currentUser(request);
     const posts = await prisma.post.findMany({
       where: { isHidden: false },
       orderBy: { createdAt: "desc" },
@@ -17,14 +15,14 @@ export async function GET(request: Request) {
     });
     return apiJson(request, posts.map((post) => serializePost(post, viewer)));
   } catch (error) {
-    console.error("GET /api/posts failed", error);
-    return apiJson(request, { error: "Не удалось загрузить публикации из общей базы." }, 503);
+    return apiError(request, error, "Не удалось загрузить публикации из общей базы.");
   }
 }
 
 export async function POST(request: Request) {
   try {
-    const body: unknown = await request.json();
+    const user = await requireUser(request);
+    const body: unknown = await readJson(request, 12_100_000);
     if (!isRecord(body)) return apiJson(request, { error: "Некорректные данные поста." }, 400);
 
     const text = typeof body.text === "string" ? body.text.trim() : "";
@@ -39,15 +37,13 @@ export async function POST(request: Request) {
     if (!text && !image && !poll) return apiJson(request, { error: "Добавьте текст, изображение или опрос." }, 400);
     if (body.isAnonymous !== undefined && typeof body.isAnonymous !== "boolean") return apiJson(request, { error: "Проверьте режим публикации." }, 400);
 
-    const author = await getOrCreateApiUser({ username: body.username, displayName: body.displayName, city: body.city });
-    if (!author) return apiJson(request, { error: "Укажите корректный ник аккаунта." }, 400);
 
     const prisma = getPrisma();
     const post = await prisma.post.create({
       data: {
-        authorId: author.id,
+        authorId: user.id,
         content: text,
-        city: typeof body.city === "string" && body.city.trim() ? body.city.trim().slice(0, 100) : author.city,
+        city: typeof body.city === "string" && body.city.trim() ? body.city.trim().slice(0, 100) : user.city,
         question: typeof body.question === "string" ? body.question.trim().slice(0, 300) || null : null,
         image: typeof image === "string" ? image : null,
         imageAlt: typeof body.imageAlt === "string" ? body.imageAlt.trim().slice(0, 1000) || null : null,
@@ -56,10 +52,9 @@ export async function POST(request: Request) {
       },
       include: postInclude,
     });
-    return apiJson(request, serializePost(post, author.username), 201);
+    return apiJson(request, serializePost(post, user), 201);
   } catch (error) {
-    console.error("POST /api/posts failed", error);
-    return apiJson(request, { error: "Не удалось сохранить публикацию." }, 500);
+    return apiError(request, error, "Не удалось сохранить публикацию.");
   }
 }
 

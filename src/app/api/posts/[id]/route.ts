@@ -1,20 +1,19 @@
-import { apiJson, apiOptions, isRecord } from "@/src/lib/api-response";
-import { getOrCreateApiUser } from "@/src/lib/api-user";
+import { apiJson, apiOptions, apiError, readJson, isRecord } from "@/src/lib/api-response";
+import { requireUser } from "@/src/lib/auth";
 import { getPrisma } from "@/src/lib/prisma";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: Request, { params }: RouteContext) {
   try {
+    const user = await requireUser(request);
     const { id } = await params;
     const postId = /^\d+$/.test(id) ? BigInt(id) : BigInt(0);
-    const body: unknown = await request.json();
+    const body: unknown = await readJson(request, 12_100_000);
     if (postId <= BigInt(0) || postId > BigInt(Number.MAX_SAFE_INTEGER) || !isRecord(body) || typeof body.text !== "string" || body.text.trim().length > 5000) {
       return apiJson(request, { error: "Введите текст длиной до 5000 символов." }, 400);
     }
 
-    const user = await getOrCreateApiUser({ username: body.username, displayName: body.displayName, city: body.city });
-    if (!user) return apiJson(request, { error: "Укажите корректный ник аккаунта." }, 400);
 
     const prisma = getPrisma();
     const post = await prisma.post.findUnique({ where: { id: postId }, select: { id: true, authorId: true, image: true, poll: true } });
@@ -25,22 +24,20 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     await prisma.post.update({ where: { id: postId }, data: { content: body.text.trim() } });
     return apiJson(request, { updated: true });
   } catch (error) {
-    console.error("PATCH /api/posts/:id failed", error);
-    return apiJson(request, { error: "Не удалось сохранить изменения публикации." }, 500);
+    return apiError(request, error, "Не удалось сохранить изменения публикации.");
   }
 }
 
 export async function DELETE(request: Request, { params }: RouteContext) {
   try {
+    const user = await requireUser(request);
     const { id } = await params;
     const postId = /^\d+$/.test(id) ? BigInt(id) : BigInt(0);
-    const body: unknown = await request.json();
+    const body: unknown = await readJson(request, 12_100_000);
     if (postId <= BigInt(0) || postId > BigInt(Number.MAX_SAFE_INTEGER) || !isRecord(body)) {
       return apiJson(request, { error: "Некорректный запрос удаления публикации." }, 400);
     }
 
-    const user = await getOrCreateApiUser({ username: body.username, displayName: body.displayName, city: body.city });
-    if (!user) return apiJson(request, { error: "Укажите корректный ник аккаунта." }, 400);
 
     const prisma = getPrisma();
     const post = await prisma.post.findUnique({ where: { id: postId }, select: { id: true, authorId: true } });
@@ -50,8 +47,7 @@ export async function DELETE(request: Request, { params }: RouteContext) {
     await prisma.post.delete({ where: { id: postId } });
     return apiJson(request, { deleted: true });
   } catch (error) {
-    console.error("DELETE /api/posts/:id failed", error);
-    return apiJson(request, { error: "Не удалось удалить публикацию." }, 500);
+    return apiError(request, error, "Не удалось удалить публикацию.");
   }
 }
 

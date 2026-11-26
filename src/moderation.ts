@@ -2,7 +2,7 @@
 
 import { posts as samplePosts, type Post } from "./data/posts";
 import { useSyncExternalStore } from "react";
-import { getLocalSnapshot, type LocalSnapshot, type LocalPost } from "./data/local-store";
+import { getLocalSnapshot, getSessionUser, type LocalSnapshot, type LocalPost } from "./data/local-store";
 
 // ---------- типы ----------
 
@@ -73,7 +73,7 @@ const KEY = "osek-moderation";
 
 // Код доступа лежит в клиентском коде, поэтому это защита «от случайных людей», а не настоящая безопасность.
 // Задай свой через NEXT_PUBLIC_ADMIN_CODE в .env.local.
-const ADMIN_CODE = process.env.NEXT_PUBLIC_ADMIN_CODE ?? "osek-admin";
+
 
 const EMPTY: Snapshot = { ready: false, role: "user", reports: [], history: [], removed: [], blocked: [] };
 
@@ -87,7 +87,7 @@ function load(): Snapshot {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const data = JSON.parse(raw);
-      if (data.role === "admin" || data.role === "moderator") next.role = data.role;
+
       if (Array.isArray(data.reports)) next.reports = data.reports;
       if (Array.isArray(data.history)) next.history = data.history;
       if (Array.isArray(data.removed)) next.removed = data.removed;
@@ -144,16 +144,14 @@ function subscribe(listener: () => void) {
 }
 
 export function useModeration(): Snapshot {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const value = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const role = getSessionUser()?.role.toLowerCase() as Role | undefined;
+  return { ...value, role: role ?? "user" };
 }
 
 // ---------- роль ----------
 
-export function roleForCode(code: string): Role | null {
-  if (code && code === ADMIN_CODE) return "admin";
-  if (code && code === process.env.NEXT_PUBLIC_MODERATOR_CODE) return "moderator";
-  return null;
-}
+export function roleForCode(code: string): Role | null { void code; return null; }
 
 export function setRole(role: Role) {
   commit({ role });
