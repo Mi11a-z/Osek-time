@@ -69,6 +69,11 @@ export function apiError(request: Request, error: unknown, fallback = "Не уд
   if (error instanceof SyntaxError) return apiJson(request, { error: "Некорректный JSON." }, 400);
   if (error instanceof Error && error.message === "AUTH_BUSY") return apiJson(request, { error: "Сервис занят. Повторите попытку чуть позже." }, 429);
   // Do not log credentials, tokens or database connection details.
+    console.error(
+    "[API internal error]",
+    error instanceof Error ? `${error.name}: ${error.message}` : "Unknown error"
+  );
+ 
   return apiJson(request, { error: fallback }, 503);
 }
 
@@ -95,3 +100,4 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 export function validUsername(value: unknown): value is string {
   return typeof value === "string" && /^[a-z0-9_.]{3,20}$/i.test(value);
 }
+

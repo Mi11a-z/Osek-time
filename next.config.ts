@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  allowedDevOrigins: ["pas1fon.tailaa1054.ts.net"],
+
   experimental: {
     agentFeedback: true,
   },
