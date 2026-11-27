@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { AdminChart } from './AdminChart';
 import { useEffect, useState, useMemo } from "react";
 import { BackHeader } from "../ui/BackHeader";
 import { useLocalData, type LocalPost } from "../../data/local-store";
@@ -282,7 +283,9 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
           )}
 
           {section === "overview" && (
-            <section className="grid gap-4 lg:grid-cols-2" aria-label="Обзор активности">
+           <div className="space-y-6">
+        <AdminChart />
+        <section className="grid gap-4 lg:grid-cols-2" aria-label="Обзор активности">
               <DashCard title="Пользователи" note="Регистрация недоступна в демо-режиме">
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <Metric label="Всего" value={localData.ready ? 1 : 0} />
@@ -330,6 +333,7 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
                 </div>
               </DashCard>
             </section>
+            </div>
           )}
 
           {section === "removed" ? (
