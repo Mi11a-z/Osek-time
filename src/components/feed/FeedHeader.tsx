@@ -14,9 +14,9 @@ const navigation: { name: NavTab | "Профиль"; icon: IconName; href: strin
 
 export function FeedHeader({ activeNav }: { activeNav: NavTab }) {
   return (
-    <header className="grid grid-cols-[minmax(220px,0.9fr)_minmax(0,2fr)] items-center gap-8 border-b border-ink pb-3 pt-2 max-[1000px]:grid-cols-1 max-[1000px]:gap-3 max-[1000px]:pb-2 max-[480px]:gap-2">
+    <header className="grid grid-cols-[minmax(300px,0.95fr)_minmax(0,2fr)] items-center gap-6 border-b border-ink pb-3 pt-2 max-[1000px]:grid-cols-1 max-[1000px]:gap-3 max-[1000px]:pb-2 max-[480px]:gap-2">
       <Link href="/" className="inline-block w-fit text-ink no-underline max-[1000px]:mx-auto max-[1000px]:text-center">
-        <span className="block font-display text-[clamp(42px,4.2vw,68px)] font-extrabold leading-[0.9] tracking-[-0.075em] max-[1000px]:text-[48px] max-[480px]:text-[40px]">Osek Time</span>
+        <span className="block whitespace-nowrap font-display text-[clamp(38px,3.3vw,54px)] font-extrabold leading-[0.92] tracking-[-0.07em] max-[1000px]:text-[48px] max-[480px]:text-[40px]">Osek Time</span>
         <span className="mt-1 block pl-1 text-[15px] leading-tight text-ink max-[480px]:text-xs">Обсуждают в Казахстане</span>
       </Link>
 
