@@ -20,6 +20,7 @@ import { PostComposer } from "../feed/PostComposer";
 import { ProfileTabs } from "./ProfileTabs";
 import { followersOf, setFollowing, useFollowGraph } from "../../data/follows";
 import { FollowListDialog, type FollowAccount } from "./FollowListDialog";
+import { FeedHeader } from "../feed/FeedHeader";
 
 
 export function ProfileView() {
@@ -127,6 +128,7 @@ export function ProfileView() {
 
   return (
     <main className="mx-auto [max-width:var(--layout-profile-max-width)] [padding:var(--layout-profile-padding)]">
+      <FeedHeader activeNav="Профиль" />
       <BackHeader prefix="pf" />
       <button className="my-3 text-muted underline" onClick={() => { void logout().catch(() => setAvatarError("Не удалось выйти. Повторите попытку.")); }}>Выйти из аккаунта</button>
       {!ready || !moderation.ready ? <p role="status" className="py-[50px] text-center text-muted">Загружаем профиль…</p> : (
