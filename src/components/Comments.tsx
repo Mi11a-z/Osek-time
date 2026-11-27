@@ -72,7 +72,7 @@ export function Comments({ comments, onAdd, onDelete, variant, error }: Comments
         </span>
       </button>
       <p className="mb-2 text-muted [font-size:var(--font-sizes-meta)]">
-        {canComment ? isAnonymous ? "Комментарий будет опубликован анонимно." : <>Комментарий от <strong>@{profile.username}</strong></> : <>Чтобы написать комментарий, укажите ник в <a href="/profile" className="underline">профиле</a>.</>}
+        {canComment ? isAnonymous ? "Комментарий будет опубликован анонимно." : <>Комментарий от <strong>@{profile.username}</strong></> : <>Чтобы написать комментарий, <a href="/profile" className="underline">войдите или зарегистрируйтесь</a>.</>}
       </p>
       <form onSubmit={handleSubmit} className={classes.form}>
         <input
