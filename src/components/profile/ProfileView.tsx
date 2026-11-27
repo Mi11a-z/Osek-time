@@ -111,6 +111,11 @@ export function ProfileView() {
     if (activeTab === "comments") return post.myCommentIndexes.length > 0;
     return post.isOwn;
   });
+  const myComments = availablePosts.flatMap((post) => post.myCommentIndexes.flatMap((index) => {
+    const comment = post.comments[index];
+    return comment ? [{ post, comment }] : [];
+  }));
+  myComments.sort((a, b) => (b.comment.createdAt ?? 0) - (a.comment.createdAt ?? 0));
   if (activeTab === "posts") visiblePosts.sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
   const stats = {
     posts: ownPosts.length,
@@ -137,7 +142,17 @@ export function ProfileView() {
           {activeTab === "posts" && isBlocked && (
             <p className="mb-5 rounded-[var(--cards-profile-radius)] border-solid border-coral bg-peach px-5 py-4 text-coral-deep [border-width:var(--borders-thin)]">Ваш аккаунт заблокирован модератором: публиковать новые посты нельзя.</p>
           )}
-          <section className="grid [gap:var(--profile-posts-gap)]" aria-label="Публикации">
+          {activeTab === "comments" ? (
+            <section className="grid [gap:var(--profile-posts-gap)]" aria-label="Мои комментарии">
+              {myComments.length === 0 ? <p className="py-[50px] text-center text-muted">Здесь появятся ваши комментарии.</p> : myComments.map(({ post, comment }) => (
+                <article key={`${post.id}:${comment.id}`} className="rounded-[var(--cards-profile-radius)] border border-line bg-surface p-5 sm:p-6">
+                  <p className="mb-3 whitespace-pre-wrap">{comment.text}</p>
+                  <p className="mb-0 text-sm text-muted">В обсуждении: {post.question || post.text || "Публикация"}</p>
+                  <a href={`/post/${post.id}`} className="mt-3 inline-block text-sm font-semibold text-coral-deep underline">Перейти к публикации</a>
+                </article>
+              ))}
+            </section>
+          ) : <section className="grid [gap:var(--profile-posts-gap)]" aria-label="Публикации">
             {visiblePosts.length === 0 ? <p className="py-[50px] text-center text-muted">{activeTab === "comments" ? "Здесь появятся публикации с вашими комментариями." : "Здесь пока ничего нет."}</p> : visiblePosts.map((post) => post.isOwn ? (
               <ProfilePostCard
                 key={post.id} post={post} onLike={toggleSharedLike} onSave={toggleLocalSaved}
@@ -145,7 +160,7 @@ export function ProfileView() {
                 onAddComment={addSharedComment} onDeleteComment={deleteSharedComment}
               />
             ) : <PostCard key={post.id} post={post} variant={post.image ? "photo" : "short"} />)}
-          </section>
+          </section>}
           {editingProfile && <EditProfileModal profile={user} onSave={saveProfile} onClose={() => setEditingProfile(false)} error={error} />}
           {followList && <FollowListDialog title={followList === "following" ? "Подписки" : "Подписчики"} accounts={followAccounts(followList === "following" ? followingUsernames : followerUsernames)} viewerUsername={user.username.toLowerCase()} followedUsernames={followingUsernames} onToggleFollow={(target, follow) => setFollowing(user.username, target, follow)} onClose={() => setFollowList(null)} />}
         </>
