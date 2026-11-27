@@ -330,7 +330,7 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <Metric label="Новые жалобы" value={dashboardStats?.moderation.newReports ?? "—"} />
                   <Metric label="Всего жалоб" value={dashboardStats?.reports.total ?? "—"} />
-                  <Metric label="Постов удалено" value={dashboardStats?.moderation.hiddenPosts ?? "—"} />
+                  <Metric label="Скрытых постов" value={dashboardStats?.moderation.hiddenPosts ?? "—"} />
                   <Metric label="Заблокировано" value={dashboardStats?.moderation.blockedUsers ?? "—"} />
                 </div>
               </DashCard>
@@ -358,7 +358,7 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
                               {post && <span className="ml-2 text-sm text-muted">{post.city} · публикация №{id}</span>}
                               {!post && <span className="ml-2 text-sm text-muted">Публикация №{id}</span>}
                             </div>
-                            <button type="button" onClick={() => restorePost(id)} className={`${pillClass} border-line bg-transparent hover:border-coral`}>Восстановить</button>
+                            <button type="button" onClick={() => void sharedApiRequest("/api/admin/moderation", { method: "POST", body: JSON.stringify({ action: "restore-post", postId: id }) }).then(() => { restorePost(id); window.location.reload(); }).catch((error) => window.alert(error instanceof Error ? error.message : "Не удалось восстановить пост."))} className={`${pillClass} border-line bg-transparent hover:border-coral`}>Восстановить</button>
                           </div>
                           {(post?.text || removedEvent?.postText || post?.question) && <p className={`${adminPostPreviewClass} whitespace-pre-wrap`}>{post?.text || removedEvent?.postText || post?.question}</p>}
                           {post?.image && <Image src={post.image} alt={post.imageAlt ?? "Изображение из удалённой публикации"} width={1200} height={800} unoptimized className="mt-3 max-h-96 w-full rounded-xl object-contain" />}
@@ -379,7 +379,7 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
                 {blocked.map((id) => (
                   <li key={id} className={`flex items-center justify-between gap-3 ${adminCardClass}`}>
                     <span className="[font-weight:var(--font-weights-bold)]">{id}</span>
-                    <button type="button" onClick={() => unblockUser(id)} className={`${pillClass} border-line bg-transparent hover:border-coral`}>
+                    <button type="button" onClick={() => void sharedApiRequest("/api/admin/moderation", { method: "POST", body: JSON.stringify({ action: "unblock-user", username: id }) }).then(() => { unblockUser(id); window.location.reload(); }).catch((error) => window.alert(error instanceof Error ? error.message : "Не удалось снять блокировку."))} className={`${pillClass} border-line bg-transparent hover:border-coral`}>
                       Разблокировать
                     </button>
                   </li>
@@ -523,6 +523,16 @@ function ReportCard({
   const reason = reportReasons.find((r) => r.id === report.reason);
   const isNew = report.status === "new";
 
+  async function runAction(action: string, payload: Record<string, unknown>, localUpdate: () => void) {
+    try {
+      await sharedApiRequest("/api/admin/moderation", { method: "POST", body: JSON.stringify({ action, ...payload }) });
+      localUpdate();
+      window.location.reload();
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "Не удалось выполнить действие.");
+    }
+  }
+
   return (
     <li className={adminCardClass}>
       <div className="flex flex-wrap items-center gap-2">
@@ -554,19 +564,19 @@ function ReportCard({
 
       {isNew ? (
         <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" onClick={() => removePost(report.postId, { authorId: report.authorId, author: report.postAuthor, postText: report.postText })} className={`${pillClass} border-coral bg-coral [color:var(--colors-white)] hover:bg-coral-deep`}>
+          <button type="button" onClick={() => void runAction("hide-post", { postId: report.postId }, () => removePost(report.postId, { authorId: report.authorId, author: report.postAuthor, postText: report.postText }))} className={`${pillClass} border-coral bg-coral [color:var(--colors-white)] hover:bg-coral-deep`}>
             Удалить пост
           </button>
           <button
             type="button"
             disabled={!report.authorId}
             title={report.authorId ? undefined : "Автор анонимный — блокировка недоступна"}
-            onClick={() => report.authorId && blockUser(report.authorId, report.postAuthor)}
+            onClick={() => account && void runAction("block-user", { username: account }, () => blockUser(report.authorId!, report.postAuthor))}
             className={`${pillClass} border-ink bg-transparent hover:bg-ink hover:[color:var(--colors-white)] disabled:cursor-not-allowed disabled:opacity-50`}
           >
             Заблокировать автора
           </button>
-          <button type="button" onClick={() => dismissReport(report.id)} className={`${pillClass} border-line bg-transparent hover:border-coral`}>
+          <button type="button" onClick={() => void runAction("dismiss-report", { reportId: report.id }, () => dismissReport(report.id))} className={`${pillClass} border-line bg-transparent hover:border-coral`}>
             Отклонить
           </button>
         </div>
@@ -574,7 +584,7 @@ function ReportCard({
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <span className="text-muted">Решение: {report.resolution ?? "—"}</span>
           {postRemoved && (
-            <button type="button" onClick={() => restorePost(report.postId)} className={`${pillClass} border-line bg-transparent hover:border-coral`}>
+            <button type="button" onClick={() => void runAction("restore-post", { postId: report.postId }, () => restorePost(report.postId))} className={`${pillClass} border-line bg-transparent hover:border-coral`}>
               Восстановить пост
             </button>
           )}

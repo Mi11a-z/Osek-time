@@ -194,7 +194,7 @@ function currentReporter(): string {
   return getLocalSnapshot().profile.username || "гость";
 }
 
-export function addReport(input: NewReport) {
+export function addReport(input: NewReport, persistedId?: string) {
   const { reports } = getSnapshot();
   const reporter = currentReporter();
 
@@ -211,7 +211,7 @@ export function addReport(input: NewReport) {
     accountUsername: post ? postAccount(post, local.profile.username) || undefined : undefined,
     localAccount: post?.isOwn,
     details: input.details.slice(0, 300),
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    id: persistedId ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     reporter,
     createdAt: Date.now(),
     status: "new",

@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
 import { getPrisma } from '@/src/lib/prisma';
+import { currentUser } from '@/src/lib/auth';
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const prisma = getPrisma();
+    const actor = await currentUser(request);
+    if (!actor || actor.role !== 'ADMIN') return NextResponse.json({ error: 'Доступ запрещён.' }, { status: 403 });    const prisma = getPrisma();
     const now = new Date();
     const startDate = new Date(now);
     startDate.setDate(startDate.getDate() - 6);

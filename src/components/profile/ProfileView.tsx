@@ -153,7 +153,7 @@ export function ProfileView() {
               ))}
             </section>
           ) : <section className="grid [gap:var(--profile-posts-gap)]" aria-label="Публикации">
-            {visiblePosts.length === 0 ? <p className="py-[50px] text-center text-muted">{activeTab === "comments" ? "Здесь появятся публикации с вашими комментариями." : "Здесь пока ничего нет."}</p> : visiblePosts.map((post) => post.isOwn ? (
+            {visiblePosts.length === 0 ? <p className="py-[50px] text-center text-muted">"Здесь пока ничего нет."</p> : visiblePosts.map((post) => post.isOwn ? (
               <ProfilePostCard
                 key={post.id} post={post} onLike={toggleSharedLike} onSave={toggleLocalSaved}
                 onDelete={deleteSharedPost} onEdit={editSharedPost}
