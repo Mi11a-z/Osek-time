@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { AdminChart } from './AdminChart';
+import { sharedApiRequest } from '@/src/lib/shared-api';
 import { useEffect, useState, useMemo } from "react";
 import { BackHeader } from "../ui/BackHeader";
 import { useLocalData, type LocalPost } from "../../data/local-store";
@@ -54,6 +55,8 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
   const { ready, role, reports, removed, blocked, history } = useModeration();
   const localData = useLocalData();
   const [now, setNow] = useState<number | null>(null);
+  const [userStats, setUserStats] = useState<{ total: number; today: number; week: number; month: number } | null>(null);
+  const [userStatsError, setUserStatsError] = useState(false);
 
   // Состояния фильтров, сортировки и поиска
   const [cityFilter, setCityFilter] = useState("Все города");
@@ -67,6 +70,14 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
     return () => window.clearTimeout(timer);
   }, []);
 
+  useEffect(() => {
+    if (!ready || role !== "admin" || section !== "overview") return;
+    let cancelled = false;
+    sharedApiRequest<{ total: number; today: number; week: number; month: number }>("/api/admin/stats")
+      .then((stats) => { if (!cancelled) { setUserStats(stats); setUserStatsError(false); } })
+      .catch(() => { if (!cancelled) setUserStatsError(true); });
+    return () => { cancelled = true; };
+  }, [ready, role, section]);
   const allPosts = useMemo(() => [
     ...samplePosts.filter((post) => !localData.posts.some((localPost) => localPost.id === post.id)),
     ...localData.posts,
@@ -286,12 +297,12 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
            <div className="space-y-6">
         <AdminChart />
         <section className="grid gap-4 lg:grid-cols-2" aria-label="Обзор активности">
-              <DashCard title="Пользователи" note="Регистрация недоступна в демо-режиме">
+              <DashCard title="Пользователи" note={userStatsError ? "Не удалось загрузить данные" : "Данные из общей базы"}>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <Metric label="Всего" value={localData.ready ? 1 : 0} />
-                  {periods.map((period) => <Metric key={period.id} label={`Новых · ${period.label}`} value="—" />)}
+                  <Metric label="Всего" value={userStats ? userStats.total : "—"} />
+                  {periods.map((period) => <Metric key={period.id} label={`Новых · ${period.label}`} value={userStats ? (period.id === "day" ? userStats.today : period.id === "week" ? userStats.week : userStats.month) : "—"} />)}
                 </div>
-                <p className="mb-0 mt-4 text-sm text-muted">Приложение хранит один профиль в этом браузере, без списка аккаунтов и дат регистрации. Реальные цифры появятся, когда backend начнёт отдавать статистику.</p>
+                <p className="mb-0 mt-4 text-sm text-muted">Количество зарегистрированных аккаунтов и новых пользователей за выбранный период.</p>
               </DashCard>
 
               <DashCard title="Популярные темы" note="Города в публикациях — доступные сейчас темы ленты">
