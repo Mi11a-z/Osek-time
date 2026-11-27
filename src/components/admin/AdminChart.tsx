@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { sharedApiRequest } from "@/src/lib/shared-api";
 
-type DailyStats = { date: string; users: number; posts: number };
-type StatsResponse = { daily: DailyStats[] };
+type DailyStats = { date: string; users: number; posts: number; reports: number; hashtags: number };
+type StatsResponse = { daily: DailyStats[]; users: { total: number; today: number; week: number; month: number } };
 
 export function AdminChart() {
   const [data, setData] = useState<DailyStats[]>([]);
@@ -15,11 +15,12 @@ export function AdminChart() {
   useEffect(() => {
     let cancelled = false;
     sharedApiRequest<StatsResponse>("/api/admin/stats")
-      .then((result) => { if (!cancelled) { setData(result.daily); setFailed(false); } })
+      .then((result) => { if (!cancelled) { setData(result.daily); window.dispatchEvent(new CustomEvent("admin-stats-loaded", { detail: result })); setFailed(false); } })
       .catch(() => { if (!cancelled) setFailed(true); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, []);
+
 
   return (
     <div className="bg-white p-6 rounded-2xl shadow-sm border border-orange-100 mb-6">
@@ -39,6 +40,8 @@ export function AdminChart() {
               <Tooltip contentStyle={{ backgroundColor: "#ffffff", borderRadius: "12px", border: "1px solid #fed7aa", boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)" }} />
               <Area type="monotone" dataKey="users" stroke="#f97316" fill="#ffedd5" strokeWidth={2} name="Новые пользователи" />
               <Area type="monotone" dataKey="posts" stroke="#3b82f6" fill="#eff6ff" strokeWidth={2} name="Посты" />
+              <Area type="monotone" dataKey="hashtags" stroke="#8b5cf6" fill="#ede9fe" strokeWidth={2} name="Хэштеги" />
+              <Area type="monotone" dataKey="reports" stroke="#ef4444" fill="#fee2e2" strokeWidth={2} name="Жалобы" />
             </AreaChart>
           </ResponsiveContainer>
         </div>

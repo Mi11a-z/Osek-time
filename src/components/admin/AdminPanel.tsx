@@ -54,8 +54,13 @@ function formatDate(ts: number) {
 export function AdminPanel({ section = "overview" }: { section?: AdminSection }) {
   const { ready, role, reports, removed, blocked, history } = useModeration();
   const localData = useLocalData();
-  const [now, setNow] = useState<number | null>(null);
-  const [userStats, setUserStats] = useState<{ total: number; today: number; week: number; month: number } | null>(null);
+  const [dashboardStats, setDashboardStats] = useState<{
+    users: { total: number; today: number; week: number; month: number };
+    posts: { total: number; today: number; week: number; month: number };
+    reports: { total: number; today: number; week: number; month: number };
+    moderation: { hiddenPosts: number; blockedUsers: number; newReports: number };
+    popularHashtags: [string, number][];
+  } | null>(null);
   const [userStatsError, setUserStatsError] = useState(false);
 
   // Состояния фильтров, сортировки и поиска
@@ -66,15 +71,10 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
   const [reportFilter, setReportFilter] = useState<"all" | "new" | "done">("all");
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setNow(Date.now()), 0);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
     if (!ready || role !== "admin" || section !== "overview") return;
     let cancelled = false;
-    sharedApiRequest<{ total: number; today: number; week: number; month: number }>("/api/admin/stats")
-      .then((stats) => { if (!cancelled) { setUserStats(stats); setUserStatsError(false); } })
+    sharedApiRequest<typeof dashboardStats>("/api/admin/stats")
+      .then((stats) => { if (!cancelled && stats) { setDashboardStats(stats); setUserStatsError(false); } })
       .catch(() => { if (!cancelled) setUserStatsError(true); });
     return () => { cancelled = true; };
   }, [ready, role, section]);
@@ -185,17 +185,8 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
   }
 
   const posts = allPosts.filter((post) => !removed.includes(post.id));
-  const periods = [
-    { id: "day", label: "Сегодня", since: now === null ? Infinity : new Date(new Date(now).setHours(0, 0, 0, 0)).getTime() },
-    { id: "week", label: "7 дней", since: now === null ? Infinity : now - 7 * 24 * 60 * 60 * 1000 },
-    { id: "month", label: "30 дней", since: now === null ? Infinity : now - 30 * 24 * 60 * 60 * 1000 },
-  ];
-  const cityCounts = posts.reduce<Record<string, number>>((counts, post) => {
-    const city = post.city.trim();
-    if (city) counts[city] = (counts[city] ?? 0) + 1;
-    return counts;
-  }, {});
-  const popularCities = Object.entries(cityCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const periods = [{ id: "day", label: "Сегодня" }, { id: "week", label: "7 дней" }, { id: "month", label: "30 дней" }];
+  const popularTopics = dashboardStats?.popularHashtags.slice(0, 5) ?? [];
 
   const showFilterBar = section === "history" || section === "reports" || section === "new" || section === "done";
 
@@ -299,19 +290,19 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
         <section className="grid gap-4 lg:grid-cols-2" aria-label="Обзор активности">
               <DashCard title="Пользователи" note={userStatsError ? "Не удалось загрузить данные" : "Данные из общей базы"}>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <Metric label="Всего" value={userStats ? userStats.total : "—"} />
-                  {periods.map((period) => <Metric key={period.id} label={`Новых · ${period.label}`} value={userStats ? (period.id === "day" ? userStats.today : period.id === "week" ? userStats.week : userStats.month) : "—"} />)}
+                  <Metric label="Всего" value={dashboardStats?.users.total ?? "—"} />
+                  {periods.map((period) => <Metric key={period.id} label={`Новых · ${period.label}`} value={dashboardStats ? (period.id === "day" ? dashboardStats.users.today : period.id === "week" ? dashboardStats.users.week : dashboardStats.users.month) : "—"} />)}
                 </div>
                 <p className="mb-0 mt-4 text-sm text-muted">Количество зарегистрированных аккаунтов и новых пользователей за выбранный период.</p>
               </DashCard>
 
-              <DashCard title="Популярные темы" note="Города в публикациях — доступные сейчас темы ленты">
-                {popularCities.length ? (
+              <DashCard title="Популярные хэштеги" note="Хэштеги в публикациях из базы данных">
+                {popularTopics.length ? (
                   <ol className="m-0 grid list-none gap-3 p-0">
-                    {popularCities.map(([city, count], index) => (
-                      <li key={city} className="flex items-center gap-3">
+                    {popularTopics.map(([topic, count], index) => (
+                      <li key={topic} className="flex items-center gap-3">
                         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-peach text-sm font-bold text-coral-deep">{index + 1}</span>
-                        <span className="font-semibold"># {city}</span>
+                        <span className="font-semibold">{topic.startsWith("#") ? topic : `# ${topic}`}</span>
                         <span className="ml-auto text-sm text-muted">{count} пост.</span>
                       </li>
                     ))}
@@ -321,26 +312,26 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
                 )}
               </DashCard>
 
-              <DashCard title="Публикации" note="Без удалённых">
+              <DashCard title="Публикации" note="Данные из MySQL">
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <Metric label="Всего в ленте" value={posts.length} />
+                  <Metric label="Всего в ленте" value={dashboardStats?.posts.total ?? "—"} />
                   {periods.map((period) => (
                     <Metric
                       key={period.id}
                       label={period.label}
-                      value={now === null ? "—" : localData.posts.filter((post) => post.createdAt && post.createdAt >= period.since && post.createdAt <= now).length}
+                      value={dashboardStats ? (period.id === "day" ? dashboardStats.posts.today : period.id === "week" ? dashboardStats.posts.week : dashboardStats.posts.month) : "—"}
                     />
                   ))}
                 </div>
-                <p className="mb-0 mt-4 text-sm text-muted">За период считаются посты, сохранённые в этом браузере. У демонстрационных постов даты нет.</p>
+                <p className="mb-0 mt-4 text-sm text-muted">Опубликованные записи за период из базы данных.</p>
               </DashCard>
 
               <DashCard title="Жалобы и модерация" note="Обновляется при обработке жалоб">
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <Metric label="Новые жалобы" value={newReports.length} />
-                  <Metric label="Всего жалоб" value={reports.length} />
-                  <Metric label="Постов удалено" value={removed.length} />
-                  <Metric label="Заблокировано" value={blocked.length} />
+                  <Metric label="Новые жалобы" value={dashboardStats?.moderation.newReports ?? "—"} />
+                  <Metric label="Всего жалоб" value={dashboardStats?.reports.total ?? "—"} />
+                  <Metric label="Постов удалено" value={dashboardStats?.moderation.hiddenPosts ?? "—"} />
+                  <Metric label="Заблокировано" value={dashboardStats?.moderation.blockedUsers ?? "—"} />
                 </div>
               </DashCard>
             </section>

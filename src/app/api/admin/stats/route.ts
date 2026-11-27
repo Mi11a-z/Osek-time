@@ -1,48 +1,66 @@
-import { apiError, apiJson, apiOptions, ApiError } from "@/src/lib/api-response";
-import { currentUser } from "@/src/lib/auth";
-import { getPrisma } from "@/src/lib/prisma";
+import { NextResponse } from 'next/server';
+import { getPrisma } from '@/src/lib/prisma';
 
-export async function GET(request: Request) {
+export async function GET() {
   try {
-    const user = await currentUser(request);
-    if (!user || user.role !== "ADMIN") throw new ApiError(403, "Доступ только для администратора.");
-
-    const now = new Date();
-    const today = new Date(now);
-    today.setHours(0, 0, 0, 0);
-    const week = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-    const month = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
     const prisma = getPrisma();
-    const [total, todayCount, weekCount, monthCount] = await Promise.all([
-      prisma.user.count(),
-      prisma.user.count({ where: { createdAt: { gte: today } } }),
-      prisma.user.count({ where: { createdAt: { gte: week } } }),
-      prisma.user.count({ where: { createdAt: { gte: month } } }),
-    ]);
+    const now = new Date();
+    const startDate = new Date(now);
+    startDate.setDate(startDate.getDate() - 6);
+    startDate.setHours(0, 0, 0, 0);
+    const dates: { date: string; start: Date; end: Date }[] = [];
 
-    const start = new Date(today);
-    start.setDate(start.getDate() - 6);
-    const days = Array.from({ length: 7 }, (_, index) => {
-      const from = new Date(start);
-      from.setDate(start.getDate() + index);
-      const to = new Date(from);
-      to.setDate(to.getDate() + 1);
-      return { from, to, date: from.toLocaleDateString("ru-RU", { day: "numeric", month: "short" }).replace(".", "") };
-    });
-    const daily = await Promise.all(days.map(async ({ from, to, date }) => {
-      const [users, posts] = await Promise.all([
-        prisma.user.count({ where: { createdAt: { gte: from, lt: to } } }),
-        prisma.post.count({ where: { createdAt: { gte: from, lt: to } } }),
-      ]);
-      return { date, users, posts };
+    for (let offset = 0; offset < 7; offset += 1) {
+      const start = new Date(startDate);
+      start.setDate(startDate.getDate() + offset);
+      const end = new Date(start);
+      end.setDate(end.getDate() + 1);
+      dates.push({ date: start.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', ''), start, end });
+    }
+
+    const [users, posts, reports, totalUsers, totalPosts, totalReports, hiddenPosts, blockedUsers] = await Promise.all([
+      prisma.user.findMany({ where: { createdAt: { gte: startDate } }, select: { createdAt: true } }),
+      prisma.post.findMany({ where: { createdAt: { gte: startDate } }, select: { createdAt: true, content: true, question: true } }),
+      prisma.report.findMany({ where: { createdAt: { gte: startDate } }, select: { createdAt: true, status: true } }),
+      prisma.user.count(),
+      prisma.post.count({ where: { isHidden: false } }),
+      prisma.report.count(),
+      prisma.post.count({ where: { isHidden: true } }),
+      prisma.user.count({ where: { status: 'BANNED' } }),
+    ]);
+    const daily = dates.map(({ date, start, end }) => ({
+      date,
+      users: users.filter((item) => item.createdAt >= start && item.createdAt < end).length,
+      posts: posts.filter((item) => item.createdAt >= start && item.createdAt < end).length,
+      reports: reports.filter((item) => item.createdAt >= start && item.createdAt < end).length,
+      hashtags: posts.filter((item) => item.createdAt >= start && item.createdAt < end)
+        .reduce((sum, item) => sum + Array.from(`${item.question ?? ''} ${item.content}`.matchAll(/#[\p{L}\p{N}_]+/gu)).length, 0),
     }));
 
-    return apiJson(request, { total, today: todayCount, week: weekCount, month: monthCount, daily });
-  } catch (error) {
-    return apiError(request, error, "Не удалось загрузить статистику пользователей.");
-  }
-}
+    const periodStart = (days: number) => {
+      const date = new Date(now);
+      date.setDate(date.getDate() - days + 1);
+      date.setHours(0, 0, 0, 0);
+      return date;
+    };
+    const countSince = (items: { createdAt: Date }[], days: number) => items.filter((item) => item.createdAt >= periodStart(days)).length;
 
-export function OPTIONS(request: Request) {
-  return apiOptions(request);
+    return NextResponse.json({
+      daily,
+      users: { total: totalUsers, today: countSince(users, 1), week: countSince(users, 7), month: await prisma.user.count({ where: { createdAt: { gte: periodStart(30) } } }) },
+      posts: { total: totalPosts, today: countSince(posts, 1), week: countSince(posts, 7), month: await prisma.post.count({ where: { createdAt: { gte: periodStart(30) }, isHidden: false } }) },
+      reports: { total: totalReports, today: countSince(reports, 1), week: countSince(reports, 7), month: await prisma.report.count({ where: { createdAt: { gte: periodStart(30) } } }) },
+      moderation: { hiddenPosts, blockedUsers, newReports: await prisma.report.count({ where: { status: 'NEW' } }) },
+      popularHashtags: Array.from(posts.reduce<Map<string, number>>((counts, item) => {
+        for (const match of `${item.question ?? ''} ${item.content}`.matchAll(/#[\p{L}\p{N}_]+/gu)) {
+          const tag = match[0].toLocaleLowerCase('ru-RU');
+          counts.set(tag, (counts.get(tag) ?? 0) + 1);
+        }
+        return counts;
+      }, new Map<string, number>()).entries()).sort((a, b) => b[1] - a[1]),
+    });
+  } catch (error) {
+    console.error('Database Error:', error);
+    return NextResponse.json({ error: 'Ошибка получения статистики из базы данных' }, { status: 500 });
+  }
 }
