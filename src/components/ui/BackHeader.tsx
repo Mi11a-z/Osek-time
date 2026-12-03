@@ -7,7 +7,7 @@ export function BackHeader({ prefix }: { prefix: "pf" | "pd" }) {
     : "[font-size:var(--font-sizes-brand-detail)] max-[650px]:[font-size:var(--font-sizes-brand-small)]";
 
   return (
-    <header className="mb-7 flex items-end justify-between border-solid border-ink pb-[18px] [border-bottom-width:var(--borders-strong)]">
+    <header className={`mb-7 flex items-end justify-between pb-[18px] ${prefix === "pd" ? "border-solid border-ink [border-bottom-width:var(--borders-strong)]" : ""}`}>
       {prefix === "pf" ? (
         <Link href="/" aria-label="На главную — Osek Time" className="grid size-16 place-items-center overflow-hidden rounded-[15px] no-underline max-[650px]:size-14">
           <Image src="/osek-icon.svg" alt="Osek Time" width={64} height={64} priority className="size-full object-contain" />

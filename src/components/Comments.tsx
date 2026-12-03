@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useLocalData, type LocalComment } from "../data/local-store";
 import { useModeration } from "../moderation";
 import { AuthorAvatar } from "./posts/AuthorAvatar";
@@ -54,6 +55,12 @@ export function Comments({ comments, onAdd, onDelete, variant, error }: Comments
   const isDetail = variant === "detail";
   const classes = styles[variant];
   const replyTarget = comments.find((comment) => comment.id === replyId);
+  const profileHref = (comment: LocalComment) => {
+    if (!comment.username) return undefined;
+    if (comment.isAnonymous && !canSeeAnonymousAuthor) return undefined;
+    const isOwnComment = comment.username.toLowerCase() === profile.username.toLowerCase();
+    return isOwnComment ? "/profile" : `/user/${encodeURIComponent(comment.username)}`;
+  };
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -108,12 +115,18 @@ export function Comments({ comments, onAdd, onDelete, variant, error }: Comments
       {comments.map((comment, index) => (
         <li key={comment.id} ref={(element) => { if (element) itemRefs.current.set(comment.id, element); else itemRefs.current.delete(comment.id); }} className={classes.item}>
           {comment.parentId && <button type="button" onClick={() => itemRefs.current.get(comment.parentId!)?.scrollIntoView({ behavior: "smooth", block: "center" })} className="mb-2 block w-full truncate border-l-2 border-coral pl-2 text-left text-xs text-muted hover:text-coral-deep">↳ Ответ {(() => { const parent = comments.find((entry) => entry.id === comment.parentId); return parent ? `${parent.isAnonymous ? "анониму" : `@${parent.username}`}: ${parent.text}` : "на комментарий"; })()}</button>}
-          <AuthorAvatar author={comment.isAnonymous ? "Аноним" : comment.username} src={comment.isAnonymous ? undefined : comment.avatar} className="size-8 shrink-0 rounded-full object-cover" />
+          {profileHref(comment) ? (
+            <Link href={profileHref(comment)!} aria-label={`Открыть профиль @${comment.username}`} className="shrink-0 rounded-full focus-visible:[outline:var(--borders-focus)_solid_var(--coral)]">
+              <AuthorAvatar author={comment.username} src={comment.avatar} className="size-8 rounded-full object-cover" />
+            </Link>
+          ) : <AuthorAvatar author="Аноним" className="size-8 shrink-0 rounded-full object-cover" />}
           <span className={`${classes.author} inline-block align-top`}>
             {comment.isAnonymous ? <>
               Аноним
-              {canSeeAnonymousAuthor && <span className="block text-muted [font-size:var(--font-sizes-meta)] [font-weight:var(--font-weights-medium)]">@{comment.username}</span>}
-            </> : <>@{comment.username}:</>}
+              {canSeeAnonymousAuthor && (profileHref(comment)
+                ? <Link href={profileHref(comment)!} className="block text-muted [font-size:var(--font-sizes-meta)] [font-weight:var(--font-weights-medium)] no-underline hover:text-coral-deep">@{comment.username}</Link>
+                : <span className="block text-muted [font-size:var(--font-sizes-meta)] [font-weight:var(--font-weights-medium)]">@{comment.username}</span>)}
+            </> : profileHref(comment) ? <Link href={profileHref(comment)!} className="text-inherit no-underline hover:text-coral-deep">@{comment.username}:</Link> : <>@{comment.username}:</>}
           </span>
           <span className={classes.text}>{comment.text}</span>
           <button type="button" disabled={!canComment} onClick={() => { setReplyId(comment.id); inputRef.current?.focus(); }} className="ml-2 text-xs text-muted hover:text-coral-deep disabled:opacity-50">Ответить</button>
