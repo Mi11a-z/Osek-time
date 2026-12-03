@@ -107,6 +107,7 @@ function FeedContent({ section }: { section: FeedSection }) {
     const authorFields: string[] = [];
     if (post.named) {
       if (post.author) authorFields.push(post.author.toLowerCase());
+      if (post.authorUsername) authorFields.push(post.authorUsername.toLowerCase());
       if ("username" in post && typeof post.username === "string") {
         authorFields.push(post.username.toLowerCase());
       }
@@ -121,7 +122,7 @@ function FeedContent({ section }: { section: FeedSection }) {
 
     const matchesSearch = activeTag
       ? matchesCitySearch(post.city, activeTag, true) || containsHashtag(post.text, activeTag) || containsHashtag(post.question ?? "", activeTag)
-      : !query || post.text.toLowerCase().includes(query) || matchesAuthor || (!query.startsWith("@") && matchesCitySearch(post.city, query));
+      : !query || post.text.toLowerCase().includes(query) || (post.question ?? "").toLowerCase().includes(query) || matchesAuthor || (!query.startsWith("@") && matchesCitySearch(post.city, query));
 
     return (
       ready &&
@@ -173,7 +174,7 @@ function FeedContent({ section }: { section: FeedSection }) {
       <FeedToolbar
         activeCity={activeCity}
         cities={[profile.city, ...posts.map((post) => post.city)]}
-        onCityChange={(city) => updateFilters({ city: city === "Все города" ? null : city })}
+        onCityChange={(city) => { setFreeSearch(""); updateFilters({ city: city === "Все города" ? null : city, tag: null }); }}
         searchQuery={searchQuery}
         onSearchChange={handleSearchChange}
         isPopular={section === "popular"}

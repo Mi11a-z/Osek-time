@@ -97,7 +97,7 @@ export function FeedToolbar({
           <span>Популярное</span>
         </Link>
       </div>
-      <SearchSuggestions className={searchClass} value={searchQuery} onChange={onSearchChange} />
+      <SearchSuggestions className={searchClass} value={searchQuery} onChange={onSearchChange} cities={availableCities} onCitySelect={onCityChange} />
     </section>
   );
 }
