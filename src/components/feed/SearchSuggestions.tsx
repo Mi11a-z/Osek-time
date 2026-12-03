@@ -4,12 +4,12 @@ import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocalData } from "../../data/local-store";
 import { matchesCitySearch, normalizeCity } from "../../data/city-search";
-import { addSearchHistory, parseSearchHistory, SEARCH_HISTORY_KEY } from "../../data/search-history";
+import { addSearchHistory, parseSearchHistory, SEARCH_HISTORY_KEY, type SearchHistoryEntry } from "../../data/search-history";
 import { useModeration } from "../../moderation";
 import { AuthorAvatar } from "../posts/AuthorAvatar";
 import { Icon } from "../ui/Icon";
 
-type Suggestion = { key: string; kind: "user" | "city" | "post" | "tag" | "history"; label: string; detail?: string; avatar?: string; href?: string; value?: string };
+type Suggestion = { key: string; kind: "user" | "city" | "post" | "tag" | "history"; label: string; detail?: string; avatar?: string; href?: string; value?: string; username?: string; postId?: number };
 type Props = { className: string; value: string; onChange: (value: string) => void; cities: string[]; onCitySelect: (city: string) => void };
 const readHistory = () => { try { return parseSearchHistory(window.localStorage.getItem(SEARCH_HISTORY_KEY)); } catch { return []; } };
 
@@ -20,17 +20,17 @@ export function SearchSuggestions({ className, value, onChange, cities, onCitySe
   const id = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const [history, setHistory] = useState<string[]>([]);
+  const [history, setHistory] = useState<SearchHistoryEntry[]>([]);
   const query = value.trim().replace(/^[@#]/, "").toLocaleLowerCase("ru");
   const ownBlocked = moderation.blocked.includes(local.profile.username) || moderation.blocked.includes(local.profile.name);
   const visiblePosts = local.ready && moderation.ready ? local.posts.filter((post) => !moderation.removed.includes(post.id) && !(post.isOwn && ownBlocked) && !(post.named && (moderation.blocked.includes(post.author) || moderation.blocked.includes(post.authorUsername ?? "")))) : [];
   const accounts = new Map<string, Suggestion>();
   const tags = new Map<string, number>();
-  if (local.ready && moderation.ready && local.profile.username && !ownBlocked) accounts.set(local.profile.username.toLowerCase(), { key: `user:${local.profile.username}`, kind: "user", label: `@${local.profile.username}`, detail: local.profile.name, avatar: local.avatar ?? undefined, href: "/profile" });
+  if (local.ready && moderation.ready && local.profile.username && !ownBlocked) accounts.set(local.profile.username.toLowerCase(), { key: `user:${local.profile.username}`, kind: "user", username: local.profile.username, label: `@${local.profile.username}`, detail: local.profile.name, avatar: local.avatar ?? undefined, href: "/profile" });
   for (const post of visiblePosts) {
     if (post.named && !post.isOwn && post.authorUsername) {
       const username = post.authorUsername;
-      accounts.set(username.toLowerCase(), { key: `user:${username}`, kind: "user", label: `@${username}`, detail: post.author, avatar: post.avatar, href: `/user/${encodeURIComponent(username)}` });
+      accounts.set(username.toLowerCase(), { key: `user:${username}`, kind: "user", username, label: `@${username}`, detail: post.author, avatar: post.avatar, href: `/user/${encodeURIComponent(username)}` });
     }
     const postTags = new Set(`${post.text} ${post.question ?? ""}`.toLowerCase().match(/#[\p{L}\p{N}_][\p{L}\p{M}\p{N}_]*/gu) ?? []);
     for (const tag of postTags) tags.set(tag, (tags.get(tag) ?? 0) + 1);
@@ -40,20 +40,34 @@ export function SearchSuggestions({ className, value, onChange, cities, onCitySe
   const groups: { label: string; items: Suggestion[] }[] = searching ? [
     { label: "Люди", items: raw.startsWith("#") ? [] : [...accounts.values()].filter((item) => `${item.label} ${item.detail}`.toLocaleLowerCase("ru").includes(query)).slice(0, 4) },
     { label: "Города", items: raw.startsWith("@") ? [] : cities.filter((city) => matchesCitySearch(city, query)).slice(0, 4).map((city) => ({ key: `city:${city}`, kind: "city", label: city, detail: "Публикации города", value: city })) },
-    { label: "Публикации", items: raw.startsWith("@") ? [] : visiblePosts.filter((post) => `${post.text} ${post.question ?? ""}`.toLocaleLowerCase("ru").includes(raw.toLocaleLowerCase("ru"))).slice(0, 4).map((post) => ({ key: `post:${post.id}`, kind: "post", label: post.text.trim() || post.question?.trim() || "Публикация", detail: `${!post.named ? "Аноним" : post.author} · ${post.city}`, href: `/post/${post.id}` })) },
+    { label: "Публикации", items: raw.startsWith("@") ? [] : visiblePosts.filter((post) => `${post.text} ${post.question ?? ""}`.toLocaleLowerCase("ru").includes(raw.toLocaleLowerCase("ru"))).slice(0, 4).map((post) => ({ key: `post:${post.id}`, kind: "post", postId: post.id, label: post.text.trim() || post.question?.trim() || "Публикация", detail: `${!post.named ? "Аноним" : post.author} · ${post.city}`, href: `/post/${post.id}` })) },
     { label: "Хэштеги", items: raw.startsWith("@") ? [] : [...tags].filter(([tag]) => tag.includes(query) || normalizeCity(tag).includes(normalizeCity(query))).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([tag, count]) => ({ key: `tag:${tag}`, kind: "tag", label: tag, detail: `Публикаций: ${count}`, value: tag })) },
-  ] : [{ label: "Недавние запросы", items: history.map((item) => ({ key: `history:${item}`, kind: "history", label: item, value: item })) }];
+  ] : [{ label: "Недавние", items: history.flatMap((item): Suggestion[] => {
+    if (item.kind === "query") return [{ key: `history:query:${item.value}`, kind: "history", label: item.value, value: item.value }];
+    if (item.kind === "tag") return [{ key: `history:tag:${item.value}`, kind: "tag", label: item.value, detail: "Хэштег", value: item.value }];
+    if (item.kind === "city") return [{ key: `history:city:${item.value}`, kind: "city", label: item.value, detail: "Город", value: item.value }];
+    if (item.kind === "post") {
+      const post = visiblePosts.find((entry) => entry.id === item.id);
+      return post ? [{ key: `history:post:${item.id}`, kind: "post", postId: post.id, label: post.text.trim() || post.question?.trim() || "Публикация", detail: `${!post.named ? "Аноним" : post.author} · ${post.city}`, href: `/post/${post.id}` }] : [];
+    }
+    if (moderation.blocked.some((name) => name.toLowerCase() === item.username)) return [];
+    const account = accounts.get(item.username);
+    return [{ key: `history:user:${item.username}`, kind: "user", username: item.username, label: `@${item.username}`, detail: account?.detail ?? "Профиль", avatar: account?.avatar, href: item.username === local.profile.username.toLowerCase() ? "/profile" : `/user/${encodeURIComponent(item.username)}` }];
+  }) }];
   const items = groups.flatMap((group) => group.items);
   const expanded = open && (searching || history.length > 0);
 
-  function remember(queryToSave: string) {
-    const next = addSearchHistory(readHistory(), queryToSave);
+  function remember(entry: SearchHistoryEntry) {
+    const next = addSearchHistory(readHistory(), entry);
     setHistory(next);
     try { window.localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(next)); } catch { /* Search remains usable without local storage. */ }
   }
   function select(item: Suggestion) {
-    const saved = item.kind === "history" ? item.value! : raw;
-    if (saved) remember(saved);
+    if (item.kind === "user" && item.username) remember({ kind: "user", username: item.username });
+    else if (item.kind === "city" && item.value) remember({ kind: "city", value: item.value });
+    else if (item.kind === "tag" && item.value) remember({ kind: "tag", value: item.value });
+    else if (item.kind === "post" && item.postId) remember({ kind: "post", id: item.postId });
+    else { const saved = item.kind === "history" ? item.value! : raw; if (saved) remember({ kind: "query", value: saved }); }
     setOpen(false); setActive(-1);
     if (item.kind === "city") { onChange(""); onCitySelect(item.value!); }
     else if (item.href) router.push(item.href);
@@ -74,7 +88,7 @@ export function SearchSuggestions({ className, value, onChange, cities, onCitySe
       onKeyDown={(event) => {
         if (event.key === "Escape") { setOpen(false); setActive(-1); }
         if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); setOpen(true); setActive((index) => !items.length ? -1 : index < 0 ? (event.key === "ArrowDown" ? 0 : items.length - 1) : (index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length); }
-        if (event.key === "Enter") { event.preventDefault(); if (expanded && items[active]) select(items[active]); else { if (raw) remember(raw); setOpen(false); setActive(-1); } }
+        if (event.key === "Enter") { event.preventDefault(); if (expanded && items[active]) select(items[active]); else { if (raw) remember({ kind: "query", value: raw }); setOpen(false); setActive(-1); } }
       }} />
     {expanded && <div className="absolute left-0 right-0 top-full z-40 mt-2 max-h-[min(480px,60dvh)] overflow-y-auto rounded-[var(--radii-panel)] border border-line bg-surface shadow-xl">
       {!searching && <div className="flex items-center justify-between px-4 pt-3"><span className="text-xs font-semibold text-muted">История сохраняется в этом браузере</span><button type="button" onClick={clearHistory} className="text-xs text-coral-deep hover:underline">Очистить</button></div>}
