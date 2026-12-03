@@ -146,7 +146,7 @@ export function PostCard({ post, variant, onHashtagClick, onCityClick }: PostCar
           />
         )}
         <div hidden={!showComments}>
-          <Comments comments={interactions.comments} onAdd={interactions.addComment} onDelete={(index) => saveAction(() => interactions.deleteComment(index))} variant="feed" error={error} />
+          <Comments postId={post.id} comments={interactions.comments} onAdd={interactions.addComment} onDelete={(index) => saveAction(() => interactions.deleteComment(index))} variant="feed" error={error} />
         </div>
       </div>
     </article>

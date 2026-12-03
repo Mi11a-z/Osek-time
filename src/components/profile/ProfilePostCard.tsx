@@ -110,6 +110,7 @@ export function ProfilePostCard({
 
       <div hidden={!showComments}>
         <Comments
+          postId={post.id}
           comments={post.comments}
           onAdd={(text, isAnonymous, parentId) => onAddComment(post.id, text, isAnonymous, parentId)}
           onDelete={(index) => onDeleteComment(post.id, index, post.comments)}

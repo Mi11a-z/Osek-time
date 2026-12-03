@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useLocalData, type LocalComment } from "../data/local-store";
 import { useModeration } from "../moderation";
 import { AuthorAvatar } from "./posts/AuthorAvatar";
 
 type CommentsProps = {
+  postId: number;
   comments: LocalComment[];
   onAdd: (text: string, isAnonymous: boolean, parentId?: string) => boolean | void | Promise<boolean | void>;
   onDelete: (index: number) => void;
@@ -41,11 +42,14 @@ const styles = {
   },
 };
 
-export function Comments({ comments, onAdd, onDelete, variant, error }: CommentsProps) {
+export function Comments({ postId, comments, onAdd, onDelete, variant, error }: CommentsProps) {
   const [input, setInput] = useState("");
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [replyId, setReplyId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [highlighted, setHighlighted] = useState<string | null>(null);
+  const [copyMessage, setCopyMessage] = useState("");
+  const [fallbackLink, setFallbackLink] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const itemRefs = useRef(new Map<string, HTMLLIElement>());
   const { profile, ready } = useLocalData();
@@ -55,6 +59,52 @@ export function Comments({ comments, onAdd, onDelete, variant, error }: Comments
   const isDetail = variant === "detail";
   const classes = styles[variant];
   const replyTarget = comments.find((comment) => comment.id === replyId);
+  const ids = comments.map((comment) => comment.id).join("|");
+  const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function focusComment(id: string) {
+    const element = itemRefs.current.get(id);
+    if (!element) return;
+    element.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+    setHighlighted(id);
+    if (highlightTimer.current) clearTimeout(highlightTimer.current);
+    highlightTimer.current = setTimeout(() => setHighlighted(null), 3500);
+  }
+
+  useEffect(() => {
+    if (variant !== "detail") return;
+    const navigateToFragment = () => {
+      try {
+        const hash = decodeURIComponent(window.location.hash.slice(1));
+        if (!hash.startsWith("comment-")) return;
+        const id = hash.slice("comment-".length);
+        const element = itemRefs.current.get(id);
+        if (!element) return;
+        element.scrollIntoView({ behavior: "auto", block: "center" });
+        setHighlighted(id);
+        if (highlightTimer.current) clearTimeout(highlightTimer.current);
+        highlightTimer.current = setTimeout(() => setHighlighted(null), 3500);
+      } catch { /* An invalid fragment should not break the page. */ }
+    };
+    const timer = window.setTimeout(navigateToFragment, 0);
+    window.addEventListener("hashchange", navigateToFragment);
+    return () => { clearTimeout(timer); window.removeEventListener("hashchange", navigateToFragment); if (highlightTimer.current) clearTimeout(highlightTimer.current); };
+  }, [ids, variant]);
+
+  async function copyCommentLink(id: string) {
+    const url = new URL(`/post/${postId}`, window.location.origin);
+    url.hash = `comment-${id}`;
+    const link = url.toString();
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(link);
+      setFallbackLink("");
+      setCopyMessage("Ссылка на комментарий скопирована.");
+    } catch {
+      setFallbackLink(link);
+      setCopyMessage("Скопируйте ссылку из поля ниже.");
+    }
+  }
   const profileHref = (comment: LocalComment) => {
     if (!comment.username) return undefined;
     if (comment.isAnonymous && !canSeeAnonymousAuthor) return undefined;
@@ -113,8 +163,8 @@ export function Comments({ comments, onAdd, onDelete, variant, error }: Comments
   ) : (
     <ul className={classes.list}>
       {comments.map((comment, index) => (
-        <li id={`comment-${comment.id}`} key={comment.id} ref={(element) => { if (element) itemRefs.current.set(comment.id, element); else itemRefs.current.delete(comment.id); }} className={`${classes.item} scroll-mt-24 target:bg-peach`}>
-          {comment.parentId && <button type="button" onClick={() => itemRefs.current.get(comment.parentId!)?.scrollIntoView({ behavior: "smooth", block: "center" })} className="mb-2 block w-full truncate border-l-2 border-coral pl-2 text-left text-xs text-muted hover:text-coral-deep">↳ Ответ {(() => { const parent = comments.find((entry) => entry.id === comment.parentId); return parent ? `${parent.isAnonymous ? "анониму" : `@${parent.username}`}: ${parent.text}` : "на комментарий"; })()}</button>}
+        <li id={isDetail ? `comment-${comment.id}` : undefined} key={comment.id} ref={(element) => { if (element) itemRefs.current.set(comment.id, element); else itemRefs.current.delete(comment.id); }} className={`${classes.item} scroll-mt-24 transition-colors motion-reduce:transition-none ${highlighted === comment.id ? "!bg-peach ring-2 ring-coral" : ""}`}>
+          {comment.parentId && <button type="button" onClick={() => focusComment(comment.parentId!)} className="mb-2 block w-full truncate border-l-2 border-coral pl-2 text-left text-xs text-muted hover:text-coral-deep">↳ Ответ {(() => { const parent = comments.find((entry) => entry.id === comment.parentId); return parent ? `${parent.isAnonymous ? "анониму" : `@${parent.username}`}: ${parent.text}` : "на комментарий"; })()}</button>}
           {profileHref(comment) ? (
             <Link href={profileHref(comment)!} aria-label={`Открыть профиль @${comment.username}`} className="shrink-0 rounded-full focus-visible:[outline:var(--borders-focus)_solid_var(--coral)]">
               <AuthorAvatar author={comment.username} src={comment.avatar} className="size-8 rounded-full object-cover" />
@@ -129,7 +179,9 @@ export function Comments({ comments, onAdd, onDelete, variant, error }: Comments
             </> : profileHref(comment) ? <Link href={profileHref(comment)!} className="text-inherit no-underline hover:text-coral-deep">@{comment.username}:</Link> : <>@{comment.username}:</>}
           </span>
           <span className={classes.text}>{comment.text}</span>
+          {comment.createdAt && Number.isFinite(comment.createdAt) && Math.abs(comment.createdAt) <= 8640000000000000 && <time dateTime={new Date(comment.createdAt).toISOString()} className="text-xs text-muted" title="Время указано по UTC">{new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(comment.createdAt))} UTC</time>}
           <button type="button" disabled={!canComment} onClick={() => { setReplyId(comment.id); inputRef.current?.focus(); }} className="ml-2 text-xs text-muted hover:text-coral-deep disabled:opacity-50">Ответить</button>
+          <button type="button" onClick={() => void copyCommentLink(comment.id)} aria-label="Скопировать ссылку на комментарий" className="text-xs text-muted hover:text-coral-deep">Ссылка</button>
           {comment.username && comment.username.toLowerCase() === profile.username.toLowerCase() && <button type="button" className={classes.remove} onClick={() => onDelete(index)} aria-label={`Удалить комментарий: ${comment.text}`}>
             удалить
           </button>}
@@ -142,6 +194,8 @@ export function Comments({ comments, onAdd, onDelete, variant, error }: Comments
     <section className={classes.panel} aria-label="Комментарии" onClick={(event) => event.stopPropagation()}>
       {isDetail && <h2 className="mb-[14px] font-display [font-size:var(--font-sizes-section)]">Комментарии · {comments.length}</h2>}
       {isDetail ? <>{form}{list}</> : <>{list}{form}</>}
+      {copyMessage && <p role="status" className="m-0 text-xs text-muted">{copyMessage}</p>}
+      {fallbackLink && <input aria-label="Ссылка на комментарий" readOnly value={fallbackLink} onFocus={(event) => event.currentTarget.select()} className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink" />}
       {error && <p role="alert" className="mt-2 text-sm text-coral-deep">{error}</p>}
     </section>
   );
