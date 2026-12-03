@@ -48,13 +48,19 @@ export function PublicProfileView({ username }: { username: string }) {
   return <main className="mx-auto [max-width:var(--layout-profile-max-width)] [padding:var(--layout-profile-padding)]">
     <BackHeader prefix="pf" />
     <section className="overflow-hidden rounded-[var(--radii-panel)] border-solid border-ink bg-surface [border-width:var(--borders-strong)]">
-      <div className="h-32 bg-[linear-gradient(120deg,var(--ink),var(--colors-cover-middle),var(--coral))]" />
+      <div className="relative h-32 overflow-hidden bg-[linear-gradient(120deg,var(--ink),var(--colors-cover-middle),var(--coral))]">
+        {author.avatar && <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={author.avatar} alt="" className="absolute inset-0 size-full scale-105 object-cover opacity-60 blur-[2px]" />
+          <div className="absolute inset-0 bg-gradient-to-r from-ink/70 via-ink/35 to-coral/35" />
+        </>}
+      </div>
       <div className="flex flex-wrap items-center gap-5 p-6">
         <AuthorAvatar author={authorName} src={author?.avatar} className="size-24 shrink-0 rounded-full border-4 border-surface object-cover" />
         <div className="min-w-0 flex-1"><h1 className="m-0 font-display text-3xl font-bold">{authorName}</h1><p className="mb-0 mt-1 text-muted">@{normalized} · <CityLink city={author.city} /></p><p className="mb-0 mt-3 text-sm text-muted">Профиль автора публикаций</p></div>
         <div className="flex flex-col items-stretch gap-2">
           {author?.isOwn ? <Link href="/profile" className="rounded-full border border-line px-4 py-2 text-center font-semibold text-inherit no-underline hover:border-coral">Мой профиль</Link> : <button type="button" onClick={() => setFollowing(viewer, normalized, !isFollowing)} className={`rounded-full px-5 py-2.5 font-bold ${isFollowing ? "border border-line bg-transparent text-ink hover:border-coral" : "border-0 bg-coral text-white hover:bg-coral-deep"}`}>{isFollowing ? "Отписаться" : "Подписаться"}</button>}
-          {reportsCount !== undefined && <AccountReportsLink username={normalized} count={reportsCount} />}
+          {reportsCount !== undefined && normalized !== viewer && <AccountReportsLink username={normalized} count={reportsCount} />}
         </div>
       </div>
       <div className="grid grid-cols-3 border-t border-line"><div className="p-4 text-center"><strong className="block font-display text-2xl">{visiblePosts.length}</strong><span className="text-sm text-muted">Публикации</span></div><button type="button" onClick={() => setList("followers")} className="border-l border-line bg-transparent p-4 text-center hover:bg-peach/30"><strong className="block font-display text-2xl">{followers.length}</strong><span className="text-sm text-muted">Подписчики</span></button><button type="button" onClick={() => setList("following")} className="border-l border-line bg-transparent p-4 text-center hover:bg-peach/30"><strong className="block font-display text-2xl">{following.length}</strong><span className="text-sm text-muted">Подписки</span></button></div>

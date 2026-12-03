@@ -6,7 +6,6 @@ import { CityLink } from "../posts/CityLink";
 import Link from "next/link";
 import { useRef, type ChangeEvent } from "react";
 import type { MyUser } from "./types";
-import { AccountReportsLink } from "./AccountReportsLink";
 import { ProfileAvatar } from "./ProfileAvatar";
 
 type ProfileHeaderProps = {
@@ -15,19 +14,25 @@ type ProfileHeaderProps = {
   onAvatarChange: (event: ChangeEvent<HTMLInputElement>) => void;
   stats: { posts: number; following: number; followers: number };
   onEdit: () => void;
+  onLogout: () => void;
   isAdmin?: boolean;
-  reportsCount?: number;
   onLeaveModeration?: () => void;
   onShowFollowing: () => void;
   onShowFollowers: () => void;
 };
 
-export function ProfileHeader({ user, avatar, onAvatarChange, stats, onEdit, isAdmin = false, reportsCount, onLeaveModeration, onShowFollowing, onShowFollowers }: ProfileHeaderProps) {
+export function ProfileHeader({ user, avatar, onAvatarChange, stats, onEdit, onLogout, isAdmin = false, onLeaveModeration, onShowFollowing, onShowFollowers }: ProfileHeaderProps) {
   const fileInput = useRef<HTMLInputElement>(null);
 
   return (
     <section className="overflow-hidden rounded-[var(--radii-panel)] border-solid border-ink bg-surface [border-width:var(--borders-strong)]">
-      <div className="[height:var(--profile-cover-height)] [background:radial-gradient(circle_at_85%_20%,var(--colors-cover-glow),transparent_40%),linear-gradient(120deg,var(--ink)_0%,var(--colors-cover-middle)_45%,var(--coral)_100%)]" aria-hidden="true" />
+      <div className="relative overflow-hidden [height:var(--profile-cover-height)] [background:radial-gradient(circle_at_85%_20%,var(--colors-cover-glow),transparent_40%),linear-gradient(120deg,var(--ink)_0%,var(--colors-cover-middle)_45%,var(--coral)_100%)]" aria-hidden="true">
+        {avatar && <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={avatar} alt="" className="absolute inset-0 size-full scale-105 object-cover opacity-60 blur-[2px]" />
+          <div className="absolute inset-0 bg-gradient-to-r from-ink/70 via-ink/35 to-coral/35" />
+        </>}
+      </div>
       <div className="flex items-start [gap:var(--profile-hero-gap)] [padding:var(--profile-hero-padding)] max-[650px]:flex-wrap max-[650px]:[padding:var(--profile-hero-padding-at650)]">
         <div className="relative shrink-0 [margin-top:var(--profile-avatar-overlap)]">
           <ProfileAvatar avatar={avatar} name={user.name} />
@@ -43,11 +48,6 @@ export function ProfileHeader({ user, avatar, onAvatarChange, stats, onEdit, isA
         <div className="min-w-0 flex-1 pt-4">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="m-0 font-display tracking-[-0.02em] [font-size:var(--font-sizes-profile-name)] [font-weight:var(--font-weights-heavy)]">{user.name}</h1>
-            {isAdmin && (
-              <span className="rounded-[var(--radii-tag)] bg-ink px-3 py-1 [color:var(--colors-white)] [font-size:var(--font-sizes-meta)] [font-weight:var(--font-weights-bold)]">
-                Админ
-              </span>
-            )}
           </div>
           <p className="mt-1.5 text-muted">@{user.username} <span aria-hidden="true">·</span> <CityLink city={user.city} />, {user.country}</p>
           <p className="mt-3.5 leading-[1.5] [font-size:var(--font-sizes-body-medium)]">{renderTextWithHashtags(user.bio)}</p>
@@ -60,7 +60,7 @@ export function ProfileHeader({ user, avatar, onAvatarChange, stats, onEdit, isA
               Админ-панель
             </Link>
           )}
-          {reportsCount !== undefined && <AccountReportsLink username={user.username} count={reportsCount} />}
+          <button type="button" onClick={onLogout} className="cursor-pointer rounded-[var(--radii-pill)] border-solid border-line bg-transparent px-[22px] py-3 text-muted [border-width:var(--borders-strong)] [font-weight:var(--font-weights-bold)] hover:border-coral hover:text-coral-deep">Выйти из аккаунта</button>
           {onLeaveModeration && <button type="button" className="text-sm text-muted hover:underline" onClick={onLeaveModeration}>Выйти из режима модерации</button>}
         </div>
       </div>

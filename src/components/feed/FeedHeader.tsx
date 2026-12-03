@@ -36,7 +36,7 @@ export function FeedHeader({
         </div>
       ) : <div aria-hidden="true" />}
 
-      <div className="flex items-center gap-3 max-[1000px]:gap-2 max-[640px]:col-start-3 max-[640px]:row-start-1 max-[480px]:gap-1.5">
+      {activeNav !== "Профиль" && <div className="flex items-center gap-3 max-[1000px]:gap-2 max-[640px]:col-start-3 max-[640px]:row-start-1 max-[480px]:gap-1.5">
         <button
           type="button"
           onClick={toggleTheme}
@@ -56,7 +56,7 @@ export function FeedHeader({
         >
           <ProfileAvatar avatar={avatar} name={profileName} variant="nav" />
         </Link>
-      </div>
+      </div>}
     </header>
   );
 }

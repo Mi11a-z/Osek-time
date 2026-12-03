@@ -67,6 +67,10 @@
   40% { transform: translateY(3px); }
 }
 
+html[data-theme="dark"] {
+  background: #111827;
+}
+
 html[data-theme="dark"] body {
   color-scheme: dark;
   --colors-paper: #111827;
@@ -97,5 +101,5 @@ html[data-theme="dark"] body {
   --muted: #a7b0c0;
   --line: #455166;
   --peach: #3a2b2a;
-  background: radial-gradient(ellipse at 50% 35%, #1c2636 0%, #111827 78%);
+  background: #111827;
 }

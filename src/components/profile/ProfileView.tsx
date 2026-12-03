@@ -9,7 +9,7 @@ import {
 import { AuthForm } from "../auth/AuthForm";
 import { logout } from "../../data/local-store";
 import { AdminUnlockDialog } from "../admin/AdminUnlockDialog";
-import { accountReports, canViewAccountReports, setRole, useModeration } from "../../moderation";
+import { setRole, useModeration } from "../../moderation";
 import { EditProfileModal, type ProfileForm } from "./EditProfileModal";
 import { ProfileHeader } from "./ProfileHeader";
 import { ProfilePostCard } from "./ProfilePostCard";
@@ -52,9 +52,6 @@ export function ProfileView() {
   const accountByUsername = new Map(accounts.map((account) => [account.username, account]));
   const followingUsernames = followGraph[user.username.toLowerCase()] ?? [];
   const followerUsernames = followersOf(followGraph, user.username.toLowerCase());
-  const reportsCount = canViewAccountReports(moderation.role)
-    ? accountReports(moderation.reports, user.username, local).length
-    : undefined;
   const followAccounts = (usernames: string[]): FollowAccount[] => usernames.flatMap((username) => {
     const account = accountByUsername.get(username);
     return account ? [account] : [];
@@ -114,12 +111,9 @@ export function ProfileView() {
   return (
     <main className="mx-auto [max-width:var(--layout-profile-max-width)] [padding:var(--layout-profile-padding)]">
       <FeedHeader activeNav="Профиль" />
-      <div className="my-3 flex justify-end">
-        <button className="text-muted underline" onClick={() => { void logout().catch(() => setAvatarError("Не удалось выйти. Повторите попытку.")); }}>Выйти из аккаунта</button>
-      </div>
       {!ready || !moderation.ready ? <p role="status" className="py-[50px] text-center text-muted">Загружаем профиль…</p> : (
         <>
-          <ProfileHeader user={user} avatar={avatar} onAvatarChange={handleAvatar} stats={stats} onEdit={() => setEditingProfile(true)} isAdmin={isAdmin} reportsCount={reportsCount} onLeaveModeration={moderation.role === "moderator" ? () => setRole("user") : undefined} onShowFollowing={() => setFollowList("following")} onShowFollowers={() => setFollowList("followers")} />
+          <ProfileHeader user={user} avatar={avatar} onAvatarChange={handleAvatar} stats={stats} onEdit={() => setEditingProfile(true)} onLogout={() => { void logout().catch(() => setAvatarError("Не удалось выйти. Повторите попытку.")); }} isAdmin={isAdmin} onLeaveModeration={moderation.role === "moderator" ? () => setRole("user") : undefined} onShowFollowing={() => setFollowList("following")} onShowFollowers={() => setFollowList("followers")} />
           {error && <p role="alert" className="mt-4 rounded-xl bg-peach p-4 text-coral-deep">{error}</p>}
           {avatarError && <p role="alert" className="mt-3 text-coral-deep">{avatarError}</p>}
           {readingAvatar && <p role="status" className="mt-3 text-muted">Читаем фото…</p>}
