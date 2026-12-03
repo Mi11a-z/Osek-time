@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useLocalData, type LocalComment } from "../data/local-store";
 import { useModeration } from "../moderation";
+import { AuthorAvatar } from "./posts/AuthorAvatar";
 
 type CommentsProps = {
   comments: LocalComment[];
@@ -19,7 +20,7 @@ const styles = {
     input: "min-w-0 flex-1 [padding:var(--comments-input-padding)] [border-radius:var(--radii-button)] [border:var(--borders-thin)_solid_var(--line)] [background:var(--colors-white)] [font-size:var(--font-sizes-label)]",
     submit: "cursor-pointer bg-coral text-white [padding:var(--comments-button-padding)] [border-radius:var(--radii-button)] [font-weight:var(--font-weights-bold)] [font-size:var(--font-sizes-label)]",
     list: "m-0 flex list-none flex-col overflow-y-auto p-0 [gap:var(--comments-list-gap)] [max-height:var(--comments-list-max-height)]",
-    item: "[overflow-wrap:anywhere] [background:var(--colors-comment-surface)] [padding:var(--comments-item-padding)] [border-radius:var(--radii-small)] [font-size:var(--font-sizes-label)]",
+    item: "flex items-center gap-2 [overflow-wrap:anywhere] [background:var(--colors-comment-surface)] [padding:var(--comments-item-padding)] [border-radius:var(--radii-small)] [font-size:var(--font-sizes-label)]",
     author: "mr-2 [font-weight:var(--font-weights-bold)]",
     text: "",
     remove: "cursor-pointer border-0 bg-transparent px-[6px] py-[2px] text-muted [font-size:var(--font-sizes-meta)]",
@@ -31,7 +32,7 @@ const styles = {
     input: "min-w-0 flex-1 px-4 py-3 [border:var(--borders-thin)_solid_var(--line)] [border-radius:var(--radii-input)] [background:var(--colors-white)] [font-size:var(--font-sizes-input)] outline-none focus:border-coral",
     submit: "cursor-pointer border-0 bg-coral px-[22px] py-3 text-white [border-radius:var(--radii-input)] [font-weight:var(--font-weights-bold)]",
     list: "m-0 grid list-none gap-[10px] p-0",
-    item: "flex flex-wrap items-baseline gap-2 bg-surface px-4 py-3 [border:var(--borders-thin)_solid_var(--line)] [border-radius:var(--radii-input)]",
+    item: "flex flex-wrap items-center gap-2 bg-surface px-4 py-3 [border:var(--borders-thin)_solid_var(--line)] [border-radius:var(--radii-input)]",
     author: "[font-weight:var(--font-weights-bold)]",
     text: "min-w-0 flex-1 [overflow-wrap:anywhere]",
     remove: "cursor-pointer border-0 bg-transparent text-muted",
@@ -107,6 +108,7 @@ export function Comments({ comments, onAdd, onDelete, variant, error }: Comments
       {comments.map((comment, index) => (
         <li key={comment.id} ref={(element) => { if (element) itemRefs.current.set(comment.id, element); else itemRefs.current.delete(comment.id); }} className={classes.item}>
           {comment.parentId && <button type="button" onClick={() => itemRefs.current.get(comment.parentId!)?.scrollIntoView({ behavior: "smooth", block: "center" })} className="mb-2 block w-full truncate border-l-2 border-coral pl-2 text-left text-xs text-muted hover:text-coral-deep">↳ Ответ {(() => { const parent = comments.find((entry) => entry.id === comment.parentId); return parent ? `${parent.isAnonymous ? "анониму" : `@${parent.username}`}: ${parent.text}` : "на комментарий"; })()}</button>}
+          <AuthorAvatar author={comment.isAnonymous ? "Аноним" : comment.username} src={comment.isAnonymous ? undefined : comment.avatar} className="size-8 shrink-0 rounded-full object-cover" />
           <span className={`${classes.author} inline-block align-top`}>
             {comment.isAnonymous ? <>
               Аноним

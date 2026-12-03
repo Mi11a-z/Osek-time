@@ -5,7 +5,7 @@ export const postInclude = {
   author: { select: { username: true, displayName: true, avatar: true } },
   comments: {
     orderBy: { createdAt: "asc" },
-    include: { author: { select: { username: true } } },
+    include: { author: { select: { username: true, avatar: true } } },
   },
   likes: { select: { user: { select: { username: true } } } },
   pollBallots: { select: { userId: true, choices: true } },
@@ -24,6 +24,7 @@ export function serializePost(post: PostWithRelations, viewer?: Pick<User, "id" 
     text: comment.content,
     username: comment.isAnonymous && !staff && comment.authorId !== viewer?.id ? "" : comment.author.username,
     isAnonymous: comment.isAnonymous,
+    avatar: comment.isAnonymous ? undefined : comment.author.avatar ?? undefined,
     createdAt: comment.createdAt.getTime(),
   }));
 

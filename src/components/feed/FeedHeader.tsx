@@ -20,7 +20,7 @@ export function FeedHeader({
   onFeedModeChange?: (mode: FeedMode) => void;
 }) {
   const { theme, toggleTheme } = useTheme();
-  const { profile } = useLocalData();
+  const { profile, avatar } = useLocalData();
   const themeAction = theme === "dark" ? "Включить светлую тему" : "Включить тёмную тему";
   const profileName = profile.name || profile.username || "Профиль";
 
@@ -54,7 +54,7 @@ export function FeedHeader({
           title={profileName}
           className={`grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-line bg-surface transition-colors hover:border-coral max-[480px]:size-14 ${activeNav === "Профиль" ? "border-coral" : ""}`}
         >
-          <ProfileAvatar avatar={profile.avatar ?? null} name={profileName} variant="nav" />
+          <ProfileAvatar avatar={avatar} name={profileName} variant="nav" />
         </Link>
       </div>
     </header>

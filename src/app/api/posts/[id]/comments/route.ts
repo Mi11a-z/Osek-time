@@ -13,7 +13,7 @@ export async function GET(request: Request, { params }: RouteContext) {
     const prisma = getPrisma();
     const post = await prisma.post.findFirst({
       where: { id: postId, isHidden: false },
-      select: { comments: { orderBy: { createdAt: "asc" }, include: { author: { select: { username: true } } } } },
+      select: { comments: { orderBy: { createdAt: "asc" }, include: { author: { select: { username: true, avatar: true } } } } },
     });
     if (!post) return apiJson(request, { error: "Публикация не найдена." }, 404);
 
@@ -23,6 +23,7 @@ export async function GET(request: Request, { params }: RouteContext) {
       text: comment.content,
       username: comment.isAnonymous ? "Аноним" : comment.author.username,
       isAnonymous: comment.isAnonymous,
+      avatar: comment.isAnonymous ? undefined : comment.author.avatar ?? undefined,
       createdAt: comment.createdAt.getTime(),
     })));
   } catch (error) {
@@ -56,7 +57,7 @@ export async function POST(request: Request, { params }: RouteContext) {
 
     const comment = await prisma.comment.create({
       data: { postId, authorId: user.id, content: body.text.trim(), isAnonymous: body.isAnonymous === true, parentId: typeof body.parentId === "string" ? body.parentId : null },
-      include: { author: { select: { username: true } } },
+      include: { author: { select: { username: true, avatar: true } } },
     });
     return apiJson(request, {
       id: comment.id,
@@ -64,6 +65,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       text: comment.content,
       username: comment.isAnonymous ? "Аноним" : comment.author.username,
       isAnonymous: comment.isAnonymous,
+      avatar: comment.isAnonymous ? undefined : comment.author.avatar ?? undefined,
       createdAt: comment.createdAt.getTime(),
     }, 201);
   } catch (error) {
