@@ -18,6 +18,7 @@ import { followersOf, setFollowing, useFollowGraph } from "../../data/follows";
 import { FollowListDialog, type FollowAccount } from "./FollowListDialog";
 import { FeedHeader } from "../feed/FeedHeader";
 import { PostCard } from "../posts/PostCard";
+import Link from "next/link";
 
 
 export function ProfileView() {
@@ -102,6 +103,10 @@ export function ProfileView() {
   const ownPosts = availablePosts.filter((post) => post.isOwn);
   const visiblePosts = [...ownPosts];
   visiblePosts.sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
+  const myComments = availablePosts.flatMap((post) => post.myCommentIndexes.flatMap((index) => {
+    const comment = post.comments[index];
+    return comment ? [{ comment, post }] : [];
+  })).sort((a, b) => (b.comment.createdAt ?? b.post.createdAt ?? 0) - (a.comment.createdAt ?? a.post.createdAt ?? 0));
   const profilePosts = profileTab === "posts" ? visiblePosts
     : profileTab === "likes" ? availablePosts.filter((post) => post.liked)
       : profileTab === "saved" ? availablePosts.filter((post) => post.saved)
@@ -110,7 +115,7 @@ export function ProfileView() {
     { id: "posts", label: "Публикации", count: visiblePosts.length },
     { id: "likes", label: "Лайки", count: availablePosts.filter((post) => post.liked).length },
     { id: "saved", label: "Сохранённое", count: availablePosts.filter((post) => post.saved).length },
-    { id: "comments", label: "Мои комментарии", count: availablePosts.filter((post) => post.myCommentIndexes.length > 0).length },
+    { id: "comments", label: "Мои комментарии", count: myComments.length },
   ] as const;
   const stats = {
     posts: ownPosts.length,
@@ -146,8 +151,16 @@ export function ProfileView() {
           {isBlocked && (
             <p className="mb-5 rounded-[var(--cards-profile-radius)] border-solid border-coral bg-peach px-5 py-4 text-coral-deep [border-width:var(--borders-thin)]">Ваш аккаунт заблокирован модератором: публиковать новые посты нельзя.</p>
           )}
-          <section className="grid [gap:var(--profile-posts-gap)]" aria-label="Публикации">
-            {profilePosts.length === 0 ? <p className="py-[50px] text-center text-muted">{profileTab === "posts" ? "Здесь пока ничего нет." : profileTab === "likes" ? "Вы пока не ставили лайки." : profileTab === "saved" ? "Сохранённых публикаций пока нет." : "Вы пока не оставляли комментарии."}</p> : profileTab === "posts" ? profilePosts.map((post) => (
+          <section className="grid [gap:var(--profile-posts-gap)]" aria-label={profileTab === "comments" ? "Мои комментарии" : "Публикации профиля"}>
+            {profileTab === "comments" ? myComments.length === 0 ? <p className="py-[50px] text-center text-muted">Вы пока не оставляли комментарии.</p> : myComments.map(({ comment, post }) => (
+              <article key={`${post.id}:${comment.id}`} className="rounded-[var(--cards-profile-radius)] border border-line bg-surface p-4 sm:p-5">
+                <p className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{comment.text}</p>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-sm">
+                  <span className="min-w-0 flex-1 truncate text-muted">В публикации: {post.text || "Фото или опрос"}</span>
+                  <Link href={`/post/${post.id}#comment-${encodeURIComponent(comment.id)}`} className="shrink-0 font-semibold text-coral-deep no-underline hover:underline">К комментарию →</Link>
+                </div>
+              </article>
+            )) : profilePosts.length === 0 ? <p className="py-[50px] text-center text-muted">{profileTab === "posts" ? "Здесь пока ничего нет." : profileTab === "likes" ? "Вы пока не ставили лайки." : "Сохранённых публикаций пока нет."}</p> : profileTab === "posts" ? profilePosts.map((post) => (
               <ProfilePostCard
                 key={post.id} post={post} onLike={toggleSharedLike} onSave={toggleLocalSaved}
                 onDelete={deleteSharedPost} onEdit={editSharedPost}

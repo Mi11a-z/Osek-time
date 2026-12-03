@@ -4,7 +4,7 @@ import { formatTime } from "../../data/format-time";
 
 import { CityLink } from "../posts/CityLink";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useModeration, removePost, blockUser } from "../../moderation";
 import { PostMenu } from "../profile/PostMenu";
@@ -47,6 +47,24 @@ export function PostDetail({ postId }: { postId: number }) {
     }
   }
   const authorHref = post?.named ? post.isOwn ? "/profile" : `/user/${encodeURIComponent(post.authorUsername ?? post.author.toLowerCase())}` : undefined;
+  useEffect(() => {
+    const fragment = window.location.hash.slice(1);
+    if (!fragment.startsWith("comment-")) return;
+    let targetId: string;
+    try { targetId = decodeURIComponent(fragment); } catch { return; }
+    let attempts = 0;
+    let timer: number | undefined;
+    const scrollToComment = () => {
+      const target = document.getElementById(targetId);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      if (attempts++ < 40) timer = window.setTimeout(scrollToComment, 100);
+    };
+    scrollToComment();
+    return () => { if (timer !== undefined) window.clearTimeout(timer); };
+  }, [comments]);
   if (!ready || !localReady) return <main className="mx-auto [max-width:var(--layout-post-max-width)] [padding:var(--layout-post-padding)]"><BackHeader prefix="pd" /><p role="status" className="py-8 text-center text-muted">Загружаем публикацию…</p></main>;
   if (!post || removed.includes(post.id) || (authorId !== null && blocked.includes(authorId)) || (post.isOwn && (blocked.includes(profile.username) || blocked.includes(profile.name)))) {
     return <main className="mx-auto max-w-3xl p-6"><BackHeader prefix="pd" />{error && <p role="alert" className="mb-4 text-coral-deep">{error}</p>}<p>Публикация недоступна.</p></main>;

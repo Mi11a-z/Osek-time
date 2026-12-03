@@ -113,7 +113,7 @@ export function Comments({ comments, onAdd, onDelete, variant, error }: Comments
   ) : (
     <ul className={classes.list}>
       {comments.map((comment, index) => (
-        <li key={comment.id} ref={(element) => { if (element) itemRefs.current.set(comment.id, element); else itemRefs.current.delete(comment.id); }} className={classes.item}>
+        <li id={`comment-${comment.id}`} key={comment.id} ref={(element) => { if (element) itemRefs.current.set(comment.id, element); else itemRefs.current.delete(comment.id); }} className={`${classes.item} scroll-mt-24 target:bg-peach`}>
           {comment.parentId && <button type="button" onClick={() => itemRefs.current.get(comment.parentId!)?.scrollIntoView({ behavior: "smooth", block: "center" })} className="mb-2 block w-full truncate border-l-2 border-coral pl-2 text-left text-xs text-muted hover:text-coral-deep">↳ Ответ {(() => { const parent = comments.find((entry) => entry.id === comment.parentId); return parent ? `${parent.isAnonymous ? "анониму" : `@${parent.username}`}: ${parent.text}` : "на комментарий"; })()}</button>}
           {profileHref(comment) ? (
             <Link href={profileHref(comment)!} aria-label={`Открыть профиль @${comment.username}`} className="shrink-0 rounded-full focus-visible:[outline:var(--borders-focus)_solid_var(--coral)]">
