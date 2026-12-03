@@ -66,3 +66,36 @@
   0%, 100% { transform: translateY(0); }
   40% { transform: translateY(3px); }
 }
+
+html[data-theme="dark"] body {
+  color-scheme: dark;
+  --colors-paper: #111827;
+  --colors-ink: #eef2f7;
+  --colors-coral: #ff7062;
+  --colors-coral-deep: #ff8a7d;
+  --colors-muted: #a7b0c0;
+  --colors-line: #455166;
+  --colors-peach: #3a2b2a;
+  --colors-surface: #1c2636;
+  --colors-tag-text: #ffb4a5;
+  --colors-avatar: #354155;
+  --colors-card-border: #526075;
+  --colors-input-border: #526075;
+  --colors-divider: #5a6678;
+  --colors-quote-divider: #455166;
+  --colors-lock: #a7b0c0;
+  --colors-switch-off: #59667a;
+  --colors-cover-middle: #26375c;
+  --colors-input-surface: rgb(255 255 255 / 6%);
+  --colors-cover-glow: rgb(255 255 255 / 12%);
+  --colors-comment-surface: rgb(255 255 255 / 5%);
+  --cards-background: rgb(28 38 54 / 92%);
+  --paper: #111827;
+  --ink: #eef2f7;
+  --coral: #ff7062;
+  --coral-deep: #ff8a7d;
+  --muted: #a7b0c0;
+  --line: #455166;
+  --peach: #3a2b2a;
+  background: radial-gradient(ellipse at 50% 35%, #1c2636 0%, #111827 78%);
+}
