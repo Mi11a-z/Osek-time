@@ -10,7 +10,7 @@ import { FeedHeader, type NavTab } from "../components/feed/FeedHeader";
 import { matchesCitySearch } from "../data/city-search";
 import { containsHashtag, fullHashtag } from "../hashtag";
 import { FeedToolbar } from "../components/feed/FeedToolbar";
-import { FeedTabs, type FeedMode } from "../components/feed/FeedTabs";
+import type { FeedMode } from "../components/feed/FeedTabs";
 import { PostComposer } from "../components/feed/PostComposer";
 import { PostCard } from "../components/posts/PostCard";
 import { useLocalData } from "../data/local-store";
@@ -53,6 +53,10 @@ function FeedContent({ section }: { section: FeedSection }) {
   const activeTag = searchParams.get("tag");
   const activeCity = searchParams.get("city") || "Все города";
   const searchQuery = activeTag ? `#${activeTag}` : freeSearch;
+  const queryString = searchParams.toString();
+  const popularHref = section === "popular"
+    ? `/${queryString ? `?${queryString}` : ""}`
+    : `/popular${queryString ? `?${queryString}` : ""}`;
 
   function updateFilters(changes: { tag?: string | null; city?: string | null }) {
     const url = new URL(window.location.href);
@@ -158,6 +162,11 @@ function FeedContent({ section }: { section: FeedSection }) {
     <>
       <FeedHeader
         activeNav={activeNav}
+        feedMode={feedMode}
+        onFeedModeChange={(mode) => {
+          setFeedMode(mode);
+          if (section !== "feed") router.push(`/${queryString ? `?${queryString}` : ""}`);
+        }}
       />
 
       <div className="mx-auto w-full [max-width:var(--layout-posts-max-width)]">
@@ -167,6 +176,8 @@ function FeedContent({ section }: { section: FeedSection }) {
         onCityChange={(city) => updateFilters({ city: city === "Все города" ? null : city })}
         searchQuery={searchQuery}
         onSearchChange={handleSearchChange}
+        isPopular={section === "popular"}
+        popularHref={popularHref}
       />
 
       <PostComposer
@@ -178,13 +189,6 @@ function FeedContent({ section }: { section: FeedSection }) {
         onPublished={handlePublished}
       />
       </div>
-
-      {/* Переключатель: Рекомендации / Подписки (только на главной) */}
-      {section === "feed" && (
-        <div className="mx-auto mt-4 [max-width:var(--layout-posts-max-width)]">
-          <FeedTabs active={feedMode} onChange={setFeedMode} />
-        </div>
-      )}
 
       {error && (
         <p

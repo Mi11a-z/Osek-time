@@ -1,16 +1,18 @@
 type ProfileAvatarProps = {
   avatar: string | null;
   name: string;
-  variant?: "profile" | "post";
+  variant?: "profile" | "post" | "nav";
 };
 
 export function ProfileAvatar({ avatar, name, variant = "profile" }: ProfileAvatarProps) {
   const className = variant === "profile"
     ? "rounded-[var(--radii-round)] border-solid border-surface bg-ink object-cover [width:var(--avatars-profile-size)] [height:var(--avatars-profile-size)] [border-width:var(--borders-avatar)]"
-    : "shrink-0 rounded-[var(--radii-round)] bg-ink object-cover [width:var(--avatars-profile-post-size)] [height:var(--avatars-profile-post-size)]";
+    : variant === "nav"
+      ? "size-full rounded-[var(--radii-round)] bg-ink object-cover"
+      : "shrink-0 rounded-[var(--radii-round)] bg-ink object-cover [width:var(--avatars-profile-post-size)] [height:var(--avatars-profile-post-size)]";
   const initialSize = variant === "profile"
     ? "[font-size:var(--font-sizes-brand-profile)]"
-    : "[font-size:var(--font-sizes-title)]";
+    : variant === "nav" ? "text-lg" : "[font-size:var(--font-sizes-title)]";
 
   if (avatar) {
     return (
@@ -20,5 +22,5 @@ export function ProfileAvatar({ avatar, name, variant = "profile" }: ProfileAvat
     );
   }
 
-  return <span className={`${className} flex items-center justify-center font-display [color:var(--colors-white)] [font-weight:var(--font-weights-bold)] ${initialSize}`}>{name[0]}</span>;
+  return <span className={`${className} flex items-center justify-center font-display [color:var(--colors-white)] [font-weight:var(--font-weights-bold)] ${initialSize}`}>{name[0] ?? "?"}</span>;
 }

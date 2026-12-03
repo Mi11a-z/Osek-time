@@ -14,7 +14,7 @@ type FeedTabsProps = {
 
 export function FeedTabs({ active, onChange }: FeedTabsProps) {
   return (
-    <div role="tablist" aria-label="Тип ленты" className="grid grid-cols-2 border-b border-line">
+    <div role="tablist" aria-label="Тип ленты" className="relative left-8 mx-auto grid w-full max-w-[var(--layout-posts-max-width)] grid-cols-2 gap-3 max-[1000px]:left-0 max-[1000px]:max-w-full max-[480px]:gap-2">
       {tabs.map((tab) => {
         const isActive = tab.id === active;
         return (
@@ -24,9 +24,9 @@ export function FeedTabs({ active, onChange }: FeedTabsProps) {
             role="tab"
             aria-selected={isActive}
             onClick={() => onChange(tab.id)}
-            className={`cursor-pointer border-0 border-b-2 border-solid bg-transparent py-3 text-center [font-size:var(--font-sizes-body)] [font-weight:var(--font-weights-bold)] focus-visible:[outline:var(--borders-focus)_solid_var(--coral)] focus-visible:outline-offset-[-2px] ${isActive
-              ? "border-coral text-coral-deep"
-              : "border-transparent text-muted hover:text-ink"
+            className={`min-h-14 cursor-pointer rounded-full border-2 px-5 text-center [font-size:var(--font-sizes-body)] [font-weight:var(--font-weights-bold)] transition-all duration-200 focus-visible:[outline:var(--borders-focus)_solid_var(--coral)] max-[480px]:min-h-12 max-[480px]:px-2 max-[480px]:text-[13px] ${isActive
+              ? "border-coral bg-coral text-white shadow-[0_0_22px_rgb(255_89_72/0.48)]"
+              : "border-line/70 bg-surface/60 text-muted hover:border-coral/60 hover:bg-peach/35 hover:text-ink"
               }`}
           >
             {tab.label}

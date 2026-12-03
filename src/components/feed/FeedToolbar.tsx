@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { SearchSuggestions } from "./SearchSuggestions";
 import { Icon } from "../ui/Icon";
 
@@ -10,7 +11,7 @@ const commonCities = ["Алматы", "Астана", "Шымкент"];
 const toolbarClass = `flex items-stretch gap-3 [margin:var(--layout-toolbar-margin)]
   max-[1000px]:my-5 max-[480px]:my-[17px] max-[480px]:flex-col`;
 
-const citiesClass = `min-w-0 shrink-0 max-[480px]:w-full`;
+const citiesClass = `flex min-w-0 shrink-0 items-stretch gap-2 max-[1000px]:flex-1 max-[480px]:w-full`;
 
 const chipClass = `flex items-center justify-center gap-3 [min-height:var(--buttons-city-height)]
   [padding:var(--buttons-city-padding)] [border-width:var(--borders-thin)] border-solid
@@ -31,6 +32,8 @@ interface FeedToolbarProps {
   onCityChange: (city: string) => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
+  isPopular: boolean;
+  popularHref: string;
 }
 
 export function FeedToolbar({
@@ -39,6 +42,8 @@ export function FeedToolbar({
   onCityChange,
   searchQuery,
   onSearchChange,
+  isPopular,
+  popularHref,
 }: FeedToolbarProps) {
   const [cityMenuOpen, setCityMenuOpen] = useState(false);
   const availableCities = [...new Set([...commonCities, ...cities].map((city) => city.trim()).filter(Boolean))]
@@ -49,17 +54,17 @@ export function FeedToolbar({
   }
 
   return (
-    <section className={toolbarClass} aria-label="Города и поиск">
+    <section className={toolbarClass} aria-label="Фильтры и поиск">
       <div className={citiesClass}>
-        <div className="relative min-w-0">
+        <div className="relative min-w-0 max-[1000px]:flex-1">
           <button
             type="button"
             onClick={() => setCityMenuOpen((open) => !open)}
-            className={`${chipClass} w-full ${activeCity !== allCitiesLabel ? "bg-coral border-coral [color:var(--colors-white)] px-[22px]" : "bg-transparent border-line text-inherit max-[1240px]:px-[21px]"}`}
+            className={`${chipClass} w-full ${activeCity !== allCitiesLabel ? "border-coral bg-coral [color:var(--colors-white)] px-[22px]" : "border-line bg-transparent text-ink max-[1240px]:px-[21px]"}`}
             aria-expanded={cityMenuOpen}
             aria-haspopup="listbox"
           >
-            <Icon name="globe" className="size-[23px] max-[480px]:size-4 shrink-0" />
+            <Icon name="globe" className="size-[23px] shrink-0 max-[480px]:size-4" />
             <span className="truncate">{activeCity === allCitiesLabel ? allCitiesLabel : activeCity}</span>
             <span aria-hidden="true" className="text-xs">{cityMenuOpen ? "▲" : "▼"}</span>
           </button>
@@ -83,6 +88,14 @@ export function FeedToolbar({
             </div>
           )}
         </div>
+        <Link
+          href={popularHref}
+          aria-current={isPopular ? "page" : undefined}
+          className={`${chipClass} min-w-0 max-[1000px]:flex-1 ${isPopular ? "border-coral bg-coral text-white" : "border-line bg-transparent text-ink hover:bg-peach"}`}
+        >
+          <Icon name="flame" className="size-[23px] shrink-0 max-[480px]:size-4" />
+          <span>Популярное</span>
+        </Link>
       </div>
       <SearchSuggestions className={searchClass} value={searchQuery} onChange={onSearchChange} />
     </section>
