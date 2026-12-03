@@ -8,6 +8,10 @@ export function containsHashtag(text: string, tag: string) {
   return text.toLowerCase().match(tokenPattern)?.includes(`#${tag.toLowerCase()}`) ?? false;
 }
 
+export function containsHashtagPrefix(text: string, prefix: string) {
+  return text.toLowerCase().match(tokenPattern)?.some((tag) => tag.slice(1).startsWith(prefix.toLowerCase())) ?? false;
+}
+
 export function renderTextWithHashtags(
   text: string,
   onHashtagClick?: (tag: string) => void,
