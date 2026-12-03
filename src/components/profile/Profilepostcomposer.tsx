@@ -96,7 +96,7 @@ export function ProfilePostComposer({ onPublish, onClose }: ProfilePostComposerP
             type="button"
             onClick={() => { imageRequest.current += 1; setReadingImage(false); setImage(undefined); }}
             aria-label="Убрать фото"
-            className="absolute right-2 top-2 grid size-8 cursor-pointer place-items-center rounded-[var(--radii-round)] border-0 bg-ink [color:var(--colors-white)]"
+            className="absolute right-2 top-2 grid size-8 cursor-pointer place-items-center rounded-[var(--radii-round)] border-0 bg-ink text-on-ink"
           >
             ✕
           </button>
@@ -127,7 +127,7 @@ export function ProfilePostComposer({ onPublish, onClose }: ProfilePostComposerP
           type="button"
           disabled={!canPublish}
           onClick={publish}
-          className="cursor-pointer rounded-[var(--radii-pill)] border-0 bg-coral px-5 py-2 [color:var(--colors-white)] [font-weight:var(--font-weights-bold)] hover:bg-coral-deep disabled:cursor-not-allowed disabled:opacity-50"
+          className="cursor-pointer rounded-[var(--radii-pill)] border-0 bg-coral px-5 py-2 text-on-coral [font-weight:var(--font-weights-bold)] hover:bg-coral-deep disabled:cursor-not-allowed disabled:opacity-50"
         >
           Опубликовать
         </button>

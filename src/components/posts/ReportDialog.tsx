@@ -54,7 +54,7 @@ export function ReportDialog({ post, onClose }: ReportDialogProps) {
             <h3 className="m-0 font-display text-lg [font-weight:var(--font-weights-heavy)]">Спасибо за жалобу</h3>
             <p className="mt-2 text-muted">Модераторы проверят публикацию и примут решение.</p>
             <div className="mt-5 flex justify-end">
-              <button type="button" onClick={onClose} className="cursor-pointer rounded-[var(--radii-pill)] border-0 bg-coral px-5 py-2.5 [color:var(--colors-white)] [font-weight:var(--font-weights-bold)] hover:bg-coral-deep">
+              <button type="button" onClick={onClose} className="cursor-pointer rounded-[var(--radii-pill)] border-0 bg-coral px-5 py-2.5 text-on-coral [font-weight:var(--font-weights-bold)] hover:bg-coral-deep">
                 Закрыть
               </button>
             </div>
@@ -112,7 +112,7 @@ export function ReportDialog({ post, onClose }: ReportDialogProps) {
                 type="button"
                 disabled={!canSend || sending}
                 onClick={submit}
-                className="cursor-pointer rounded-[var(--radii-pill)] border-0 bg-coral px-5 py-2.5 [color:var(--colors-white)] [font-weight:var(--font-weights-bold)] hover:bg-coral-deep disabled:cursor-not-allowed disabled:opacity-50"
+                className="cursor-pointer rounded-[var(--radii-pill)] border-0 bg-coral px-5 py-2.5 text-on-coral [font-weight:var(--font-weights-bold)] hover:bg-coral-deep disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {sending ? "Отправляем…" : "Отправить"}
               </button>

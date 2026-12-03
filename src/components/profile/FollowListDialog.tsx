@@ -31,7 +31,7 @@ export function FollowListDialog({ title, accounts, viewerUsername, followedUser
               <AuthorAvatar author={account.name} src={account.avatar} className="size-11 shrink-0 rounded-full object-cover" />
               <span className="min-w-0"><strong className="block truncate">{account.name}</strong><span className="block text-sm text-muted">@{username}{account.city ? ` · ${account.city}` : ""}</span></span>
             </Link>
-            {!isSelf && <button type="button" onClick={() => onToggleFollow(username, !following)} className={`shrink-0 rounded-full px-3 py-2 text-sm font-semibold ${following ? "border border-line bg-transparent text-ink hover:border-coral" : "border-0 bg-coral text-white hover:bg-coral-deep"}`}>{following ? "Отписаться" : "Подписаться"}</button>}
+            {!isSelf && <button type="button" onClick={() => onToggleFollow(username, !following)} className={`shrink-0 rounded-full px-3 py-2 text-sm font-semibold ${following ? "border border-line bg-transparent text-ink hover:border-coral" : "border-0 bg-coral text-on-coral hover:bg-coral-deep"}`}>{following ? "Отписаться" : "Подписаться"}</button>}
           </li>;
         })}
       </ul> : <p className="px-5 py-10 text-center text-muted">Список пока пуст.</p>}

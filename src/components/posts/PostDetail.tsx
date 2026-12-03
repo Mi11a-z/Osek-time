@@ -80,7 +80,7 @@ export function PostDetail({ postId }: { postId: number }) {
           {post.named ? (
             <Link href={authorHref ?? "/profile"} aria-label={`Перейти в профиль ${post.author}`} className="shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-coral"><AuthorAvatar className={detailAvatarClass} author={post.author} src={post.avatar} /></Link>
           ) : (
-            <span className={`${detailAvatarClass} flex items-center justify-center bg-ink [color:var(--colors-white)] font-display [font-size:var(--font-sizes-heading)] [font-weight:var(--font-weights-bold)]`}>А</span>
+            <span className={`${detailAvatarClass} flex items-center justify-center bg-ink text-on-ink font-display [font-size:var(--font-sizes-heading)] [font-weight:var(--font-weights-bold)]`}>А</span>
           )}
           <div>
             <PostAuthorLabel author={post.author} named={post.named} username={post.authorUsername} href={authorHref} className="block [font-weight:var(--font-weights-heavy)] [font-size:var(--font-sizes-title-small)]" />

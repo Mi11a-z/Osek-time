@@ -36,7 +36,7 @@ export function ProfileHeader({ user, avatar, onAvatarChange, stats, onEdit, onL
       <div className="flex items-start [gap:var(--profile-hero-gap)] [padding:var(--profile-hero-padding)] max-[650px]:flex-wrap max-[650px]:[padding:var(--profile-hero-padding-at650)]">
         <div className="relative shrink-0 [margin-top:var(--profile-avatar-overlap)]">
           <ProfileAvatar avatar={avatar} name={user.name} />
-          <button type="button" className="absolute right-0.5 bottom-0.5 grid size-[38px] cursor-pointer place-items-center rounded-[var(--radii-round)] border-solid border-surface bg-coral [border-width:var(--borders-focus)] [color:var(--colors-white)] hover:bg-coral-deep" aria-label="Загрузить фото профиля" onClick={() => fileInput.current?.click()}>
+          <button type="button" className="absolute right-0.5 bottom-0.5 grid size-[38px] cursor-pointer place-items-center rounded-[var(--radii-round)] border-solid border-surface bg-coral [border-width:var(--borders-focus)] text-on-coral hover:bg-coral-deep" aria-label="Загрузить фото профиля" onClick={() => fileInput.current?.click()}>
             <svg className="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M4 8h3l2-3h6l2 3h3v11H4Z" />
               <circle cx="12" cy="13" r="3.5" />
@@ -54,9 +54,9 @@ export function ProfileHeader({ user, avatar, onAvatarChange, stats, onEdit, onL
         </div>
 
         <div className="mt-4 flex min-w-40 flex-col items-stretch gap-2 max-[650px]:mt-0 max-[650px]:w-full">
-          <button type="button" onClick={onEdit} className="cursor-pointer rounded-[var(--radii-pill)] border-solid border-ink bg-transparent px-[22px] py-3 text-ink [border-width:var(--borders-strong)] [font-weight:var(--font-weights-bold)] hover:bg-ink hover:[color:var(--colors-white)]">Редактировать</button>
+          <button type="button" onClick={onEdit} className="cursor-pointer rounded-[var(--radii-pill)] border-solid border-ink bg-transparent px-[22px] py-3 text-ink [border-width:var(--borders-strong)] [font-weight:var(--font-weights-bold)] hover:bg-ink hover:text-on-ink">Редактировать</button>
           {isAdmin && (
-            <Link href="/admin" className="rounded-[var(--radii-pill)] border-solid border-coral bg-coral px-[22px] py-3 text-center no-underline [border-width:var(--borders-strong)] [color:var(--colors-white)] [font-weight:var(--font-weights-bold)] hover:bg-coral-deep">
+            <Link href="/admin" className="rounded-[var(--radii-pill)] border-solid border-coral bg-coral px-[22px] py-3 text-center no-underline [border-width:var(--borders-strong)] text-on-coral [font-weight:var(--font-weights-bold)] hover:bg-coral-deep">
               Админ-панель
             </Link>
           )}

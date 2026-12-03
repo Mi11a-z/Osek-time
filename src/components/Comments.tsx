@@ -18,8 +18,8 @@ const styles = {
   feed: {
     panel: "flex flex-col [gap:var(--comments-gap)] [margin-top:var(--comments-top)] [padding-top:var(--comments-padding-top)] [border-top:var(--borders-thin)_solid_var(--line)]",
     form: "mt-1 flex [gap:var(--comments-form-gap)]",
-    input: "min-w-0 flex-1 [padding:var(--comments-input-padding)] [border-radius:var(--radii-button)] [border:var(--borders-thin)_solid_var(--line)] [background:var(--colors-white)] [font-size:var(--font-sizes-label)]",
-    submit: "cursor-pointer bg-coral text-white [padding:var(--comments-button-padding)] [border-radius:var(--radii-button)] [font-weight:var(--font-weights-bold)] [font-size:var(--font-sizes-label)]",
+    input: "min-w-0 flex-1 [padding:var(--comments-input-padding)] [border-radius:var(--radii-button)] [border:var(--borders-thin)_solid_var(--line)] bg-surface text-ink [font-size:var(--font-sizes-label)]",
+    submit: "cursor-pointer bg-coral text-on-coral [padding:var(--comments-button-padding)] [border-radius:var(--radii-button)] [font-weight:var(--font-weights-bold)] [font-size:var(--font-sizes-label)]",
     list: "m-0 flex list-none flex-col overflow-y-auto p-0 [gap:var(--comments-list-gap)] [max-height:var(--comments-list-max-height)]",
     item: "flex items-center gap-2 [overflow-wrap:anywhere] [background:var(--colors-comment-surface)] [padding:var(--comments-item-padding)] [border-radius:var(--radii-small)] [font-size:var(--font-sizes-label)]",
     author: "mr-2 [font-weight:var(--font-weights-bold)]",
@@ -30,8 +30,8 @@ const styles = {
   detail: {
     panel: "mt-7",
     form: "mb-[18px] flex gap-[10px]",
-    input: "min-w-0 flex-1 px-4 py-3 [border:var(--borders-thin)_solid_var(--line)] [border-radius:var(--radii-input)] [background:var(--colors-white)] [font-size:var(--font-sizes-input)] outline-none focus:border-coral",
-    submit: "cursor-pointer border-0 bg-coral px-[22px] py-3 text-white [border-radius:var(--radii-input)] [font-weight:var(--font-weights-bold)]",
+    input: "min-w-0 flex-1 px-4 py-3 [border:var(--borders-thin)_solid_var(--line)] [border-radius:var(--radii-input)] bg-surface text-ink [font-size:var(--font-sizes-input)] outline-none focus:border-coral",
+    submit: "cursor-pointer border-0 bg-coral px-[22px] py-3 text-on-coral [border-radius:var(--radii-input)] [font-weight:var(--font-weights-bold)]",
     list: "m-0 grid list-none gap-[10px] p-0",
     item: "flex flex-wrap items-center gap-2 bg-surface px-4 py-3 [border:var(--borders-thin)_solid_var(--line)] [border-radius:var(--radii-input)]",
     author: "[font-weight:var(--font-weights-bold)]",

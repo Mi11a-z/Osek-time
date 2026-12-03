@@ -50,9 +50,8 @@ export function FeedHeader({
         <Link
           href="/profile"
           aria-label={`Открыть профиль: ${profileName}`}
-          aria-current={activeNav === "Профиль" ? "page" : undefined}
           title={profileName}
-          className={`grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-line bg-surface transition-colors hover:border-coral max-[480px]:size-14 ${activeNav === "Профиль" ? "border-coral" : ""}`}
+          className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-line bg-surface transition-colors hover:border-coral max-[480px]:size-14"
         >
           <ProfileAvatar avatar={avatar} name={profileName} variant="nav" />
         </Link>

@@ -25,7 +25,7 @@ export function FeedTabs({ active, onChange }: FeedTabsProps) {
             aria-selected={isActive}
             onClick={() => onChange(tab.id)}
             className={`min-h-14 cursor-pointer rounded-full border-2 px-5 text-center [font-size:var(--font-sizes-body)] [font-weight:var(--font-weights-bold)] transition-all duration-200 focus-visible:[outline:var(--borders-focus)_solid_var(--coral)] max-[480px]:min-h-12 max-[480px]:px-2 max-[480px]:text-[13px] ${isActive
-              ? "border-coral bg-coral text-white shadow-[0_0_22px_rgb(255_89_72/0.48)]"
+              ? "border-coral bg-coral text-on-coral shadow-[0_0_22px_rgb(255_89_72/0.48)]"
               : "border-line/70 bg-surface/60 text-muted hover:border-coral/60 hover:bg-peach/35 hover:text-ink"
               }`}
           >

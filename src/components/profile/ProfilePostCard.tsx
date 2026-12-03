@@ -77,7 +77,7 @@ export function ProfilePostCard({
             <button type="button" onClick={() => setEditing(false)} className="cursor-pointer rounded-[var(--radii-pill)] border-solid border-line bg-transparent px-4 py-2 [border-width:var(--borders-thin)]">
               Отмена
             </button>
-            <button type="button" disabled={!canSave} onClick={saveEdit} className="cursor-pointer rounded-[var(--radii-pill)] border-0 bg-coral px-4 py-2 [color:var(--colors-white)] [font-weight:var(--font-weights-bold)] disabled:opacity-50">
+            <button type="button" disabled={!canSave} onClick={saveEdit} className="cursor-pointer rounded-[var(--radii-pill)] border-0 bg-coral px-4 py-2 text-on-coral [font-weight:var(--font-weights-bold)] disabled:opacity-50">
               Сохранить
             </button>
           </div>

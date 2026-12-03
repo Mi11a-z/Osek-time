@@ -38,7 +38,7 @@ export function CommentNotifications() {
 
   return <section aria-label="Уведомления о комментариях" className="mb-4 rounded-[var(--radii-panel)] border border-line bg-surface p-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="m-0 text-base font-bold">Комментарии к вашим постам{unread > 0 ? <span className="ml-2 rounded-full bg-coral px-2 py-0.5 text-xs text-white">{unread}</span> : null}</h2>
+      <h2 className="m-0 text-base font-bold">Комментарии к вашим постам{unread > 0 ? <span className="ml-2 rounded-full bg-coral px-2 py-0.5 text-xs text-on-coral">{unread}</span> : null}</h2>
       {unread > 0 && <button type="button" onClick={markRead} className="border-0 bg-transparent text-sm text-coral-deep underline">Отметить прочитанными</button>}
     </div>
     <ul className="mt-3 grid list-none gap-2 p-0">

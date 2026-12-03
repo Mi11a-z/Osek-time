@@ -140,7 +140,7 @@ export function ProfileView() {
               <h2 id="profile-posts-heading" className="sr-only">Разделы профиля</h2>
               <div role="group" aria-label="Разделы активности профиля" className="col-span-4 grid grid-cols-4 gap-2 max-[760px]:col-span-2 max-[760px]:grid-cols-2">
                 {profileFilters.map((filter) => (
-                  <button key={filter.id} type="button" aria-pressed={profileTab === filter.id} onClick={() => setProfileTab(filter.id)} className={`min-w-0 min-h-10 cursor-pointer rounded-full border px-2 py-2 text-center text-sm font-semibold leading-tight transition-colors sm:px-3 ${profileTab === filter.id ? "border-coral bg-coral text-white" : "border-line bg-transparent text-ink hover:border-coral hover:text-coral-deep"}`}>
+                  <button key={filter.id} type="button" aria-pressed={profileTab === filter.id} onClick={() => setProfileTab(filter.id)} className={`min-w-0 min-h-10 cursor-pointer rounded-full border px-2 py-2 text-center text-sm font-semibold leading-tight transition-colors sm:px-3 ${profileTab === filter.id ? "border-coral bg-coral text-on-coral" : "border-line bg-transparent text-ink hover:border-coral hover:text-coral-deep"}`}>
                     {filter.label}<span className="ml-1.5 opacity-75">{filter.count}</span>
                   </button>
                 ))}

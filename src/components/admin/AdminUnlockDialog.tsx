@@ -49,7 +49,7 @@ export function AdminUnlockDialog({ onClose }: { onClose: () => void }) {
           <button type="button" onClick={onClose} className="cursor-pointer rounded-[var(--radii-pill)] border-solid border-line bg-transparent px-5 py-2.5 [border-width:var(--borders-thin)]">
             Отмена
           </button>
-          <button type="submit" disabled={!code} className="cursor-pointer rounded-[var(--radii-pill)] border-0 bg-coral px-5 py-2.5 [color:var(--colors-white)] [font-weight:var(--font-weights-bold)] hover:bg-coral-deep disabled:opacity-50">
+          <button type="submit" disabled={!code} className="cursor-pointer rounded-[var(--radii-pill)] border-0 bg-coral px-5 py-2.5 text-on-coral [font-weight:var(--font-weights-bold)] hover:bg-coral-deep disabled:opacity-50">
             Войти
           </button>
         </div>

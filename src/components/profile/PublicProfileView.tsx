@@ -59,7 +59,7 @@ export function PublicProfileView({ username }: { username: string }) {
         <AuthorAvatar author={authorName} src={author?.avatar} className="size-24 shrink-0 rounded-full border-4 border-surface object-cover" />
         <div className="min-w-0 flex-1"><h1 className="m-0 font-display text-3xl font-bold">{authorName}</h1><p className="mb-0 mt-1 text-muted">@{normalized} · <CityLink city={author.city} /></p><p className="mb-0 mt-3 text-sm text-muted">Профиль автора публикаций</p></div>
         <div className="flex flex-col items-stretch gap-2">
-          {author?.isOwn ? <Link href="/profile" className="rounded-full border border-line px-4 py-2 text-center font-semibold text-inherit no-underline hover:border-coral">Мой профиль</Link> : <button type="button" onClick={() => setFollowing(viewer, normalized, !isFollowing)} className={`rounded-full px-5 py-2.5 font-bold ${isFollowing ? "border border-line bg-transparent text-ink hover:border-coral" : "border-0 bg-coral text-white hover:bg-coral-deep"}`}>{isFollowing ? "Отписаться" : "Подписаться"}</button>}
+          {author?.isOwn ? <Link href="/profile" className="rounded-full border border-line px-4 py-2 text-center font-semibold text-inherit no-underline hover:border-coral">Мой профиль</Link> : <button type="button" onClick={() => setFollowing(viewer, normalized, !isFollowing)} className={`rounded-full px-5 py-2.5 font-bold ${isFollowing ? "border border-line bg-transparent text-ink hover:border-coral" : "border-0 bg-coral text-on-coral hover:bg-coral-deep"}`}>{isFollowing ? "Отписаться" : "Подписаться"}</button>}
           {reportsCount !== undefined && normalized !== viewer && <AccountReportsLink username={normalized} count={reportsCount} />}
         </div>
       </div>

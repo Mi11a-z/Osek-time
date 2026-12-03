@@ -129,7 +129,7 @@ export function PostMenu({ onEdit, onDelete, onReport, onBlockAuthor, onPin, pin
               <button
                 type="button"
                 onClick={() => { const run = confirmTexts[confirm].run; setConfirm(null); run?.(); }}
-                className="cursor-pointer rounded-[var(--radii-pill)] border-0 bg-coral px-5 py-2.5 [color:var(--colors-white)] [font-weight:var(--font-weights-bold)] hover:bg-coral-deep"
+                className="cursor-pointer rounded-[var(--radii-pill)] border-0 bg-coral px-5 py-2.5 text-on-coral [font-weight:var(--font-weights-bold)] hover:bg-coral-deep"
               >
                 {confirmTexts[confirm].action}
               </button>

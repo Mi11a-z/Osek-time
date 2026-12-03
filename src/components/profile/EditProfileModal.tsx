@@ -117,7 +117,7 @@ export function EditProfileModal({ profile, onSave, onClose, error }: EditProfil
             type="button"
             disabled={!valid}
             onClick={submit}
-            className="cursor-pointer rounded-[var(--radii-pill)] border-0 bg-coral px-5 py-2.5 [color:var(--colors-white)] [font-weight:var(--font-weights-bold)] hover:bg-coral-deep disabled:cursor-not-allowed disabled:opacity-50"
+            className="cursor-pointer rounded-[var(--radii-pill)] border-0 bg-coral px-5 py-2.5 text-on-coral [font-weight:var(--font-weights-bold)] hover:bg-coral-deep disabled:cursor-not-allowed disabled:opacity-50"
           >
             Сохранить
           </button>

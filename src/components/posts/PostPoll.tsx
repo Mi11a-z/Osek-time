@@ -40,7 +40,7 @@ export function PostPoll({ postId, poll }: { postId: number; poll: NonNullable<L
             <span className="relative flex justify-between gap-2"><span>{selected || poll.voted.includes(index) ? "✓ " : ""}{option}</span>{showResults && <span>{percent}% · {poll.votes[index]}</span>}</span>
           </button>;
         })}
-        {poll.multiple && !voted && !pollExpired && <><span className="text-xs text-muted">Можно выбрать несколько вариантов</span><button type="button" disabled={!pollSelection.length || sending || now === null} onClick={() => void submit(pollSelection)} className="rounded-full border-0 bg-coral px-4 py-2 font-bold text-white disabled:opacity-50">{sending ? "Сохраняем…" : "Проголосовать"}</button></>}
+        {poll.multiple && !voted && !pollExpired && <><span className="text-xs text-muted">Можно выбрать несколько вариантов</span><button type="button" disabled={!pollSelection.length || sending || now === null} onClick={() => void submit(pollSelection)} className="rounded-full border-0 bg-coral px-4 py-2 font-bold text-on-coral disabled:opacity-50">{sending ? "Сохраняем…" : "Проголосовать"}</button></>}
         <span className="text-xs text-muted">Участников: {total} · {pollExpired ? "Опрос завершён" : timeLabel}{voted ? " · ваш голос учтён" : !pollExpired ? " · результаты после голосования или окончания" : ""}</span>
         {voteError && <p role="alert" className="m-0 text-xs text-coral-deep">{error || "Не удалось сохранить голос. Попробуйте ещё раз."}</p>}
     </div>

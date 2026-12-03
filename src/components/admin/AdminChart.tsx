@@ -38,10 +38,10 @@ export function AdminChart() {
               <XAxis dataKey="date" stroke="var(--colors-muted)" fontSize={12} tickLine={false} />
               <YAxis stroke="var(--colors-muted)" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
               <Tooltip contentStyle={{ backgroundColor: "var(--colors-surface)", color: "var(--colors-ink)", borderRadius: "12px", border: "1px solid var(--colors-line)", boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)" }} />
-              <Area type="monotone" dataKey="users" stroke="#f97316" fill="#ffedd5" strokeWidth={2} name="Новые пользователи" />
-              <Area type="monotone" dataKey="posts" stroke="#3b82f6" fill="#eff6ff" strokeWidth={2} name="Посты" />
-              <Area type="monotone" dataKey="hashtags" stroke="#8b5cf6" fill="#ede9fe" strokeWidth={2} name="Хэштеги" />
-              <Area type="monotone" dataKey="reports" stroke="#ef4444" fill="#fee2e2" strokeWidth={2} name="Жалобы" />
+              <Area type="monotone" dataKey="users" stroke="#f97316" fill="#f97316" fillOpacity={0.12} strokeWidth={2} name="Новые пользователи" />
+              <Area type="monotone" dataKey="posts" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.12} strokeWidth={2} name="Посты" />
+              <Area type="monotone" dataKey="hashtags" stroke="#a78bfa" fill="#a78bfa" fillOpacity={0.12} strokeWidth={2} name="Хэштеги" />
+              <Area type="monotone" dataKey="reports" stroke="#ef4444" fill="#ef4444" fillOpacity={0.12} strokeWidth={2} name="Жалобы" />
             </AreaChart>
           </ResponsiveContainer>
         </div>

@@ -36,7 +36,7 @@ const thumbClass = `[width:var(--switch-thumb-size)] [height:var(--switch-thumb-
   [transition:transform_var(--motion-transition-duration)_ease] motion-reduce:transition-none`;
 
 const publishClass = `[min-height:var(--buttons-publish-height)] [padding:var(--buttons-publish-padding)] [border-radius:var(--radii-button)]
-  bg-coral [color:var(--colors-white)] [font-size:var(--buttons-publish-text-size)] [font-weight:var(--font-weights-heavy)]
+  bg-coral text-on-coral [font-size:var(--buttons-publish-text-size)] [font-weight:var(--font-weights-heavy)]
   max-[1240px]:px-[23px] max-[1240px]:[font-size:var(--buttons-publish-text-size-at1240)]
   max-[1000px]:[min-height:var(--buttons-publish-height-at1000)] max-[1000px]:[padding:var(--buttons-publish-padding-at1000)]
   max-[480px]:[padding:var(--buttons-publish-padding-at480)] max-[480px]:[min-height:var(--buttons-publish-height-at480)]
@@ -124,10 +124,10 @@ export function PostComposer({ city, onPublished, variant = "feed" }: PostCompos
 
   return (
     <>
-    {inProfile ? <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="rounded-full bg-coral px-4 py-2 font-semibold text-white hover:bg-coral-deep">+ Пост</button> :
+    {inProfile ? <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="rounded-full bg-coral px-4 py-2 font-semibold text-on-coral hover:bg-coral-deep">+ Пост</button> :
     <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="mb-4 flex w-full items-center gap-4 rounded-[var(--radii-post)] border border-line bg-surface px-5 py-4 text-left text-muted shadow-sm hover:border-coral focus-visible:outline-2 focus-visible:outline-coral">
       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-peach text-ink"><Icon name="pencil" className="size-5" /></span>
-      <span className="flex-1">Что нового?</span><span className="rounded-[var(--radii-pill)] bg-coral px-5 py-2 font-bold text-white">Создать пост</span>
+      <span className="flex-1">Что нового?</span><span className="rounded-[var(--radii-pill)] bg-coral px-5 py-2 font-bold text-on-coral">Создать пост</span>
     </button>}
     {open && <dialog ref={dialog} aria-labelledby="composer-title"
       onCancel={(event) => { event.preventDefault(); if (imagePreviewOpen) setImagePreviewOpen(false); else setOpen(false); }}
@@ -175,7 +175,7 @@ export function PostComposer({ city, onPublished, variant = "feed" }: PostCompos
             <Image src={image} alt="Предпросмотр фотографии" fill unoptimized className="object-cover" sizes="96px" />
             <span className="absolute inset-x-0 bottom-0 bg-ink/65 px-1 py-1 text-center text-[10px] font-semibold text-white">Предпросмотр</span>
           </button>
-          <button type="button" aria-label="Удалить фотографию" title="Удалить фотографию" onClick={() => { imageRequest.current++; setImage(undefined); setReadingImage(false); }} className="absolute -right-2 -top-2 z-10 grid size-8 place-items-center rounded-full border border-line bg-surface text-ink shadow-sm hover:bg-coral hover:text-white focus-visible:outline-2 focus-visible:outline-coral">
+          <button type="button" aria-label="Удалить фотографию" title="Удалить фотографию" onClick={() => { imageRequest.current++; setImage(undefined); setReadingImage(false); }} className="absolute -right-2 -top-2 z-10 grid size-8 place-items-center rounded-full border border-line bg-surface text-ink shadow-sm hover:bg-coral hover:text-on-coral focus-visible:outline-2 focus-visible:outline-coral">
             <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M10 11v6m4-6v6M5.5 7l1 13h11l1-13M9 7V4h6v3" /></svg>
           </button>
         </div>}

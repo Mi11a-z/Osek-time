@@ -33,7 +33,7 @@ export function AuthForm() {
       <label className="grid gap-2 text-sm">Пароль<input required type="password" autoComplete={register ? "new-password" : "current-password"} minLength={12} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} className="rounded-xl border border-line p-3" /></label>
       <p className="text-xs text-muted">От 12 до 128 символов. Можно использовать длинную фразу.</p>
       {message && <p role="status" className="text-sm text-coral-deep">{message}</p>}
-      <button disabled={busy} className="rounded-full bg-coral p-3 font-bold text-white disabled:opacity-50">{busy ? "Подождите…" : register ? "Зарегистрироваться" : "Войти"}</button>
+      <button disabled={busy} className="rounded-full bg-coral p-3 font-bold text-on-coral disabled:opacity-50">{busy ? "Подождите…" : register ? "Зарегистрироваться" : "Войти"}</button>
       <button type="button" disabled={busy} onClick={() => { setRegister(!register); setMessage(""); setPassword(""); }} className="text-sm underline">{register ? "Уже есть аккаунт? Войти" : "Создать аккаунт"}</button>
     </form>
     <Link href="/" className="mt-5 block text-sm text-muted">← Вернуться в ленту</Link>

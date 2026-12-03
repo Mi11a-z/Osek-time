@@ -22,6 +22,8 @@
   --color-peach: var(--colors-peach);
   --color-surface: var(--colors-surface);
   --color-white: var(--colors-white);
+  --color-on-ink: var(--colors-paper);
+  --color-on-coral: #10223f;
   --font-sans: var(--fonts-body);
   --font-display: var(--fonts-heading);
 }
@@ -40,7 +42,7 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  button, input, textarea {
+  button, input, textarea, select {
     font: inherit;
     -webkit-tap-highlight-color: transparent;
   }
@@ -50,7 +52,7 @@
     opacity: 1;
   }
 
-  :where(a, button, input, textarea):focus-visible {
+  :where(a, button, input, textarea, select):focus-visible {
     outline: var(--borders-focus) solid var(--coral);
     outline-offset: 4px;
   }

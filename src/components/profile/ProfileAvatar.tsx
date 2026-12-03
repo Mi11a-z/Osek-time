@@ -22,5 +22,5 @@ export function ProfileAvatar({ avatar, name, variant = "profile" }: ProfileAvat
     );
   }
 
-  return <span className={`${className} flex items-center justify-center font-display [color:var(--colors-white)] [font-weight:var(--font-weights-bold)] ${initialSize}`}>{name[0] ?? "?"}</span>;
+  return <span className={`${className} flex items-center justify-center font-display text-on-ink [font-weight:var(--font-weights-bold)] ${initialSize}`}>{name[0] ?? "?"}</span>;
 }

@@ -60,7 +60,7 @@ export function FeedToolbar({
           <button
             type="button"
             onClick={() => setCityMenuOpen((open) => !open)}
-            className={`${chipClass} w-full ${activeCity !== allCitiesLabel ? "border-coral bg-coral [color:var(--colors-white)] px-[22px]" : "border-line bg-transparent text-ink max-[1240px]:px-[21px]"}`}
+            className={`${chipClass} w-full ${activeCity !== allCitiesLabel ? "border-coral bg-coral text-on-coral px-[22px]" : "border-line bg-transparent text-ink max-[1240px]:px-[21px]"}`}
             aria-expanded={cityMenuOpen}
             aria-haspopup="listbox"
           >
@@ -91,7 +91,7 @@ export function FeedToolbar({
         <Link
           href={popularHref}
           aria-current={isPopular ? "page" : undefined}
-          className={`${chipClass} min-w-0 max-[1000px]:flex-1 ${isPopular ? "border-coral bg-coral text-white" : "border-line bg-transparent text-ink hover:bg-peach"}`}
+          className={`${chipClass} min-w-0 max-[1000px]:flex-1 ${isPopular ? "border-coral bg-coral text-on-coral" : "border-line bg-transparent text-ink hover:bg-peach"}`}
         >
           <Icon name="flame" className="size-[23px] shrink-0 max-[480px]:size-4" />
           <span>Популярное</span>

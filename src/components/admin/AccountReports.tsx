@@ -56,7 +56,7 @@ export function AccountReports({ username }: { username: string }) {
                 {sections.map((section) => (
                   <button key={section.id} type="button" aria-pressed={status === section.id}
                     onClick={() => setStatus(section.id)}
-                    className="cursor-pointer rounded-xl border border-line bg-surface px-4 py-3 text-left text-ink hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white focus-visible:outline-coral">
+                    className="cursor-pointer rounded-xl border border-line bg-surface px-4 py-3 text-left text-ink hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-on-ink focus-visible:outline-coral">
                     <span className="block font-display text-2xl font-bold leading-tight tabular-nums">{counts[section.id]}</span>
                     <span className="block text-sm">{section.label}</span>
                   </button>

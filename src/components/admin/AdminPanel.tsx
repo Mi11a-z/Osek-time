@@ -207,7 +207,7 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
               key={item.id}
               href={item.href}
               aria-current={section === item.id ? "page" : undefined}
-              className={`rounded-[var(--radii-pill)] border px-4 py-3 font-semibold no-underline transition-colors hover:border-coral ${section === item.id ? "border-coral bg-coral text-white" : "border-line bg-surface text-inherit"}`}
+              className={`rounded-[var(--radii-pill)] border px-4 py-3 font-semibold no-underline transition-colors hover:border-coral ${section === item.id ? "border-coral bg-coral text-on-coral" : "border-line bg-surface text-inherit"}`}
             >
               {item.label}{item.id === "reports" && newReports.length > 0 ? ` · ${newReports.length}` : ""}
             </Link>
@@ -217,7 +217,7 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
         <div className="min-w-0">
           {section === "reports" && <div role="group" aria-label="Статус жалоб" className="mb-5 flex flex-wrap gap-2">
             {([["all", "Все", reports.length], ["new", "Новые", newReports.length], ["done", "Обработанные", doneReports.length]] as const).map(([value, label, count]) => (
-              <button key={value} type="button" aria-pressed={reportFilter === value} onClick={() => setReportFilter(value)} className={`${pillClass} ${reportFilter === value ? "border-coral bg-coral text-white" : "border-line bg-transparent hover:border-coral"}`}>{label} · {count}</button>
+              <button key={value} type="button" aria-pressed={reportFilter === value} onClick={() => setReportFilter(value)} className={`${pillClass} ${reportFilter === value ? "border-coral bg-coral text-on-coral" : "border-line bg-transparent hover:border-coral"}`}>{label} · {count}</button>
             ))}
           </div>}
 
@@ -564,7 +564,7 @@ function ReportCard({
 
       {isNew ? (
         <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" onClick={() => void runAction("hide-post", { postId: report.postId }, () => removePost(report.postId, { authorId: report.authorId, author: report.postAuthor, postText: report.postText }))} className={`${pillClass} border-coral bg-coral [color:var(--colors-white)] hover:bg-coral-deep`}>
+          <button type="button" onClick={() => void runAction("hide-post", { postId: report.postId }, () => removePost(report.postId, { authorId: report.authorId, author: report.postAuthor, postText: report.postText }))} className={`${pillClass} border-coral bg-coral text-on-coral hover:bg-coral-deep`}>
             Удалить пост
           </button>
           <button
@@ -572,7 +572,7 @@ function ReportCard({
             disabled={!report.authorId}
             title={report.authorId ? undefined : "Автор анонимный — блокировка недоступна"}
             onClick={() => account && void runAction("block-user", { username: account }, () => blockUser(report.authorId!, report.postAuthor))}
-            className={`${pillClass} border-ink bg-transparent hover:bg-ink hover:[color:var(--colors-white)] disabled:cursor-not-allowed disabled:opacity-50`}
+            className={`${pillClass} border-ink bg-transparent hover:bg-ink hover:text-on-ink disabled:cursor-not-allowed disabled:opacity-50`}
           >
             Заблокировать автора
           </button>
