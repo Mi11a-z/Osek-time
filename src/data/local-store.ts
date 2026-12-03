@@ -68,6 +68,7 @@ export async function publishSharedPost(input: {
       question: input.poll.question,
       options: input.poll.options,
       multiple: input.poll.multiple,
+      durationHours: input.poll.durationHours,
       votes: input.poll.options.map(() => 0),
       voted: [],
       closesAt: Date.now() + input.poll.durationHours * 60 * 60 * 1000,
@@ -80,6 +81,18 @@ export async function publishSharedPost(input: {
     return true;
   } catch (error) {
     localStore.setExternalError(error instanceof Error ? error.message : "Не удалось сохранить публикацию.");
+    return false;
+  }
+}
+
+export async function voteSharedPoll(postId: number, choices: number[]) {
+  if (!serverUser) { window.location.assign("/profile"); return false; }
+  try {
+    await sharedApiRequest(`/api/posts/${postId}/poll`, { method: "POST", body: JSON.stringify({ choices }) });
+    await syncSharedPosts();
+    return true;
+  } catch (error) {
+    localStore.setExternalError(error instanceof Error ? error.message : "Не удалось сохранить голос.");
     return false;
   }
 }

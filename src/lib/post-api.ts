@@ -1,4 +1,5 @@
 import type { Prisma, User } from "@prisma/client";
+import { parsePoll, pollResults } from "./polls";
 
 export const postInclude = {
   author: { select: { username: true, displayName: true, avatar: true } },
@@ -7,6 +8,7 @@ export const postInclude = {
     include: { author: { select: { username: true } } },
   },
   likes: { select: { user: { select: { username: true } } } },
+  pollBallots: { select: { userId: true, choices: true } },
 } satisfies Prisma.PostInclude;
 
 export type PostWithRelations = Prisma.PostGetPayload<{ include: typeof postInclude }>;
@@ -15,6 +17,7 @@ export function serializePost(post: PostWithRelations, viewer?: Pick<User, "id" 
   const viewerUsername = viewer?.username;
   const staff = viewer?.role === "ADMIN" || viewer?.role === "MODERATOR";
   const revealAuthor = !post.isAnonymous || staff || post.authorId === viewer?.id;
+  const poll = parsePoll(post.poll);
   const comments = post.comments.map((comment) => ({
     id: comment.id,
     parentId: comment.parentId ?? undefined,
@@ -37,7 +40,7 @@ export function serializePost(post: PostWithRelations, viewer?: Pick<User, "id" 
     question: post.question ?? undefined,
     image: post.image ?? undefined,
     imageAlt: post.imageAlt ?? undefined,
-    poll: post.poll ?? undefined,
+    poll: poll ? pollResults(poll, post.pollBallots, viewer?.id) : undefined,
     likes: post.likesCount,
     comments,
     legacyAnonymousComments: [],

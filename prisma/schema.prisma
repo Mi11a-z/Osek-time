@@ -41,6 +41,7 @@ model User {
   likes    Like[]
   reports  Report[]
   sessions Session[]
+  pollBallots PollBallot[]
 }
 
 model Session {
@@ -81,9 +82,21 @@ model Post {
   comments Comment[]
   likes    Like[]
   reports  Report[]
+  pollBallots PollBallot[]
 
   @@index([createdAt])
   @@index([city, createdAt])
+}
+
+model PollBallot {
+  postId BigInt @db.UnsignedBigInt
+  userId String
+  choices Json
+  createdAt DateTime @default(now())
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([postId, userId])
+  @@index([userId])
 }
 
 model Comment {

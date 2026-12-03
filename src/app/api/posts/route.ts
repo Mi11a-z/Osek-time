@@ -3,6 +3,7 @@ import { apiJson, apiOptions, apiError, readJson, isRecord } from "@/src/lib/api
 import { currentUser, requireUser } from "@/src/lib/auth";
 import { getPrisma } from "@/src/lib/prisma";
 import { postInclude, serializePost } from "@/src/lib/post-api";
+import { parsePoll } from "@/src/lib/polls";
 
 export async function GET(request: Request) {
   try {
@@ -28,6 +29,9 @@ export async function POST(request: Request) {
     const text = typeof body.text === "string" ? body.text.trim() : "";
     const image = body.image === undefined ? undefined : body.image;
     const poll = body.poll === undefined ? undefined : body.poll;
+    const definition = poll === undefined ? undefined : parsePoll(poll);
+    if (poll !== undefined && (!definition || !isRecord(poll) || ![24, 72, 168].includes(Number(poll.durationHours)))) return apiJson(request, { error: "Проверьте вопрос, варианты и срок опроса." }, 400);
+    const serverPoll = definition && isRecord(poll) ? { ...definition, closesAt: Date.now() + Number(poll.durationHours) * 3_600_000 } : undefined;
     if (text.length > 5000 || (typeof image === "string" && image.length > 12_000_000)) {
       return apiJson(request, { error: "Пост или изображение превышает допустимый размер." }, 413);
     }
@@ -47,7 +51,7 @@ export async function POST(request: Request) {
         question: typeof body.question === "string" ? body.question.trim().slice(0, 300) || null : null,
         image: typeof image === "string" ? image : null,
         imageAlt: typeof body.imageAlt === "string" ? body.imageAlt.trim().slice(0, 1000) || null : null,
-        poll: isRecord(poll) ? poll as Prisma.InputJsonValue : undefined,
+        poll: serverPoll as Prisma.InputJsonValue | undefined,
         isAnonymous: body.isAnonymous === true,
       },
       include: postInclude,
