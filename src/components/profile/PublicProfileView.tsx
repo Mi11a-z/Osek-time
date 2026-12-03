@@ -43,7 +43,7 @@ export function PublicProfileView({ username }: { username: string }) {
   const isFollowing = (graph[viewer] ?? []).includes(normalized);
 
   if (!ready || !moderation.ready) return <main className="mx-auto max-w-3xl p-5"><BackHeader prefix="pf" /><p className="py-12 text-center text-muted">Загружаем профиль…</p></main>;
-  if (!author) return <main className="mx-auto max-w-3xl p-5"><BackHeader prefix="pf" /><p className="py-12 text-center text-muted">Профиль не найден.</p><p className="text-center"><Link href="/" className="text-coral-deep">Вернуться в ленту</Link></p></main>;
+  if (!author) return <main className="mx-auto max-w-3xl p-5"><BackHeader prefix="pf" /><p className="py-12 text-center text-muted">Профиль не найден.</p></main>;
 
   return <main className="mx-auto [max-width:var(--layout-profile-max-width)] [padding:var(--layout-profile-padding)]">
     <BackHeader prefix="pf" />
@@ -66,10 +66,10 @@ export function PublicProfileView({ username }: { username: string }) {
       <div className="grid grid-cols-3 border-t border-line"><div className="p-4 text-center"><strong className="block font-display text-2xl">{visiblePosts.length}</strong><span className="text-sm text-muted">Публикации</span></div><button type="button" onClick={() => setList("followers")} className="border-l border-line bg-transparent p-4 text-center hover:bg-peach/30"><strong className="block font-display text-2xl">{followers.length}</strong><span className="text-sm text-muted">Подписчики</span></button><button type="button" onClick={() => setList("following")} className="border-l border-line bg-transparent p-4 text-center hover:bg-peach/30"><strong className="block font-display text-2xl">{following.length}</strong><span className="text-sm text-muted">Подписки</span></button></div>
     </section>
     <section className="mx-auto mt-5 grid max-w-3xl gap-4" aria-label={`Публикации пользователя ${normalized}`}>
-      {visiblePosts.length ? visiblePosts.map((post, index) => (
+      {visiblePosts.length ? visiblePosts.map((post) => (
         <div key={post.id}>
           {post.pinned && <p className="mb-2 text-xs font-semibold text-coral-deep">Закреплено</p>}
-          <PostCard post={post} variant={index === 0 ? "featured" : post.image ? "photo" : "short"} />
+          <PostCard post={post} variant={post.image ? "photo" : "short"} />
         </div>
       )) : <p className="py-10 text-center text-muted">Пока нет публикаций.</p>}
     </section>
