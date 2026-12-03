@@ -179,9 +179,14 @@ export function useLocalData() {
 }
 
 export const {
-  createLocalPost, toggleLocalLike, toggleLocalSaved, voteLocalPoll, deleteLocalPost, editLocalPost,
+  createLocalPost, toggleLocalLike, voteLocalPoll, deleteLocalPost, editLocalPost,
   addLocalComment, deleteLocalComment, setLocalPinned,
 } = localStore;
+
+export function toggleLocalSaved(postId: number) {
+  if (!serverUser) { window.location.assign("/profile"); return false; }
+  return localStore.toggleLocalSaved(postId);
+}
 
 export async function saveLocalProfile(profile: import("./local-state").LocalProfile) {
   return updateProfile(profile);

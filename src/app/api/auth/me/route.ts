@@ -1,10 +1,9 @@
-import { apiError, apiJson, apiOptions, ApiError, isRecord, readJson, requireHttps, validUsername } from "@/src/lib/api-response";
+import { apiError, apiJson, apiOptions, ApiError, isRecord, readJson, validUsername } from "@/src/lib/api-response";
 import { currentUser, publicUser, requireUser, sessionCookie } from "@/src/lib/auth";
 import { getPrisma } from "@/src/lib/prisma";
 
 export async function GET(request: Request) {
   try {
-    requireHttps(request);
     const user = await currentUser(request);
     const response = apiJson(request, { user: user ? publicUser(user) : null });
     if (!user) response.headers.set("Set-Cookie", sessionCookie("", true));

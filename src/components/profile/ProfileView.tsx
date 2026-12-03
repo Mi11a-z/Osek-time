@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import type { ProfileTab } from "../../data/profile";
 import {
   useLocalData, toggleSharedLike, toggleLocalSaved,
   deleteSharedPost, editSharedPost, addSharedComment, deleteSharedComment,
@@ -11,15 +10,13 @@ import { AuthForm } from "../auth/AuthForm";
 import { logout } from "../../data/local-store";
 import { AdminUnlockDialog } from "../admin/AdminUnlockDialog";
 import { accountReports, canViewAccountReports, setRole, useModeration } from "../../moderation";
-import { BackHeader } from "../ui/BackHeader";
-import { PostCard } from "../posts/PostCard";
 import { EditProfileModal, type ProfileForm } from "./EditProfileModal";
 import { ProfileHeader } from "./ProfileHeader";
 import { ProfilePostCard } from "./ProfilePostCard";
 import { PostComposer } from "../feed/PostComposer";
-import { ProfileTabs } from "./ProfileTabs";
 import { followersOf, setFollowing, useFollowGraph } from "../../data/follows";
 import { FollowListDialog, type FollowAccount } from "./FollowListDialog";
+import { FeedHeader } from "../feed/FeedHeader";
 
 
 export function ProfileView() {
@@ -27,7 +24,6 @@ export function ProfileView() {
   const { ready, posts, profile: user, avatar, error } = local;
   const moderation = useModeration();
   const [unlocking, setUnlocking] = useState(false);
-  const [activeTab, setActiveTab] = useState<ProfileTab>("posts");
   const [editingProfile, setEditingProfile] = useState(false);
   const [avatarError, setAvatarError] = useState("");
   const [avatarDraft, setAvatarDraft] = useState<string | null>(null);
@@ -105,13 +101,8 @@ export function ProfileView() {
     !(post.isOwn && isBlocked)
   ));
   const ownPosts = availablePosts.filter((post) => post.isOwn);
-  const visiblePosts = availablePosts.filter((post) => {
-    if (activeTab === "likes") return post.liked;
-    if (activeTab === "saved") return post.saved;
-    if (activeTab === "comments") return post.myCommentIndexes.length > 0;
-    return post.isOwn;
-  });
-  if (activeTab === "posts") visiblePosts.sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
+  const visiblePosts = [...ownPosts];
+  visiblePosts.sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
   const stats = {
     posts: ownPosts.length,
     following: followingUsernames.length,
@@ -122,8 +113,10 @@ export function ProfileView() {
 
   return (
     <main className="mx-auto [max-width:var(--layout-profile-max-width)] [padding:var(--layout-profile-padding)]">
-      <BackHeader prefix="pf" />
-      <button className="my-3 text-muted underline" onClick={() => { void logout().catch(() => setAvatarError("Не удалось выйти. Повторите попытку.")); }}>Выйти из аккаунта</button>
+      <FeedHeader activeNav="Профиль" />
+      <div className="my-3 flex justify-end">
+        <button className="text-muted underline" onClick={() => { void logout().catch(() => setAvatarError("Не удалось выйти. Повторите попытку.")); }}>Выйти из аккаунта</button>
+      </div>
       {!ready || !moderation.ready ? <p role="status" className="py-[50px] text-center text-muted">Загружаем профиль…</p> : (
         <>
           <ProfileHeader user={user} avatar={avatar} onAvatarChange={handleAvatar} stats={stats} onEdit={() => setEditingProfile(true)} isAdmin={isAdmin} reportsCount={reportsCount} onLeaveModeration={moderation.role === "moderator" ? () => setRole("user") : undefined} onShowFollowing={() => setFollowList("following")} onShowFollowers={() => setFollowList("followers")} />
@@ -131,20 +124,23 @@ export function ProfileView() {
           {avatarError && <p role="alert" className="mt-3 text-coral-deep">{avatarError}</p>}
           {readingAvatar && <p role="status" className="mt-3 text-muted">Читаем фото…</p>}
           {avatarDraft && <button type="button" onClick={() => persistAvatar(avatarDraft)} className="mt-3 cursor-pointer text-coral-deep underline">Повторить сохранение выбранного фото</button>}
-          <ProfileTabs activeTab={activeTab} onChange={setActiveTab}>
-            {!isBlocked && <PostComposer variant="profile" onPublished={() => setActiveTab("posts")} />}
-          </ProfileTabs>
-          {activeTab === "posts" && isBlocked && (
+          <section className="mt-5" aria-labelledby="profile-posts-heading">
+            <div className="mb-3 flex min-h-11 items-center justify-between gap-3 border-b border-line pb-2">
+              <h2 id="profile-posts-heading" className="m-0 font-display text-xl font-bold">Публикации</h2>
+              {!isBlocked && <PostComposer variant="profile" />}
+            </div>
+          </section>
+          {isBlocked && (
             <p className="mb-5 rounded-[var(--cards-profile-radius)] border-solid border-coral bg-peach px-5 py-4 text-coral-deep [border-width:var(--borders-thin)]">Ваш аккаунт заблокирован модератором: публиковать новые посты нельзя.</p>
           )}
           <section className="grid [gap:var(--profile-posts-gap)]" aria-label="Публикации">
-            {visiblePosts.length === 0 ? <p className="py-[50px] text-center text-muted">{activeTab === "comments" ? "Здесь появятся публикации с вашими комментариями." : "Здесь пока ничего нет."}</p> : visiblePosts.map((post) => post.isOwn ? (
+            {visiblePosts.length === 0 ? <p className="py-[50px] text-center text-muted">Здесь пока ничего нет.</p> : visiblePosts.map((post) => (
               <ProfilePostCard
                 key={post.id} post={post} onLike={toggleSharedLike} onSave={toggleLocalSaved}
                 onDelete={deleteSharedPost} onEdit={editSharedPost}
                 onAddComment={addSharedComment} onDeleteComment={deleteSharedComment}
               />
-            ) : <PostCard key={post.id} post={post} variant={post.image ? "photo" : "short"} />)}
+            ))}
           </section>
           {editingProfile && <EditProfileModal profile={user} onSave={saveProfile} onClose={() => setEditingProfile(false)} error={error} />}
           {followList && <FollowListDialog title={followList === "following" ? "Подписки" : "Подписчики"} accounts={followAccounts(followList === "following" ? followingUsernames : followerUsernames)} viewerUsername={user.username.toLowerCase()} followedUsernames={followingUsernames} onToggleFollow={(target, follow) => setFollowing(user.username, target, follow)} onClose={() => setFollowList(null)} />}

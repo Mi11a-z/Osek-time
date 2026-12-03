@@ -21,6 +21,7 @@ import { ViewsCount } from "./ViewsCount";
 import { AuthorAvatar } from "./AuthorAvatar";
 import { PostAuthorLabel } from "./PostAuthorLabel";
 import { renderTextWithHashtags } from "@/src/hashtag";
+import { sharedApiRequest } from "@/src/lib/shared-api";
 
 
 const detailAvatarClass = "[width:var(--avatars-detail-size)] [height:var(--avatars-detail-size)] [border-radius:var(--radii-round)] object-cover shrink-0";
@@ -35,6 +36,16 @@ export function PostDetail({ postId }: { postId: number }) {
   const [reporting, setReporting] = useState(false);
   // Сохраняем прежнюю связь собственных публикаций с жалобами и блокировками.
   const authorId = post?.named ? (post.isOwn ? profile.name : post.author) : null;
+  const authorUsername = post?.authorUsername || (post?.isOwn ? profile.username : "");
+  async function runAdminAction(action: string, payload: Record<string, unknown>, localUpdate: () => void) {
+    try {
+      await sharedApiRequest("/api/admin/moderation", { method: "POST", body: JSON.stringify({ action, ...payload }) });
+      localUpdate();
+      window.location.reload();
+    } catch (cause) {
+      window.alert(cause instanceof Error ? cause.message : "Не удалось выполнить действие.");
+    }
+  }
   const authorHref = post?.named ? post.isOwn ? "/profile" : `/user/${encodeURIComponent(post.authorUsername ?? post.author.toLowerCase())}` : undefined;
   if (!ready || !localReady) return <main className="mx-auto [max-width:var(--layout-post-max-width)] [padding:var(--layout-post-padding)]"><BackHeader prefix="pd" /><p role="status" className="py-8 text-center text-muted">Загружаем публикацию…</p></main>;
   if (!post || removed.includes(post.id) || (authorId !== null && blocked.includes(authorId)) || (post.isOwn && (blocked.includes(profile.username) || blocked.includes(profile.name)))) {
@@ -57,7 +68,7 @@ export function PostDetail({ postId }: { postId: number }) {
             <PostAuthorLabel author={post.author} named={post.named} username={post.authorUsername} href={authorHref} className="block [font-weight:var(--font-weights-heavy)] [font-size:var(--font-sizes-title-small)]" />
             <span className="block text-muted [font-size:var(--font-sizes-meta)]"><CityLink city={post.city} /> · {formatTime(post.minutes)}</span>
           </div>
-          <PostMenu variant="header" onReport={() => setReporting(true)} onDelete={post.isOwn ? () => deleteSharedPost(post.id) : role === "admin" ? () => removePost(post.id, { authorId, author: post.author, postText: post.text }) : undefined} deleteLabel={post.isOwn ? "Удалить публикацию" : "Удалить пост (админ)"} onBlockAuthor={role === "admin" && authorId ? () => blockUser(authorId, post.author) : undefined} />
+          <PostMenu variant="header" onReport={() => setReporting(true)} onDelete={post.isOwn ? () => deleteSharedPost(post.id) : role === "admin" ? () => void runAdminAction("hide-post", { postId: post.id }, () => removePost(post.id, { authorId, author: post.author, postText: post.text })) : undefined} deleteLabel={post.isOwn ? "Удалить публикацию" : "Удалить пост (админ)"} onBlockAuthor={role === "admin" && authorUsername ? () => void runAdminAction("block-user", { username: authorUsername }, () => blockUser(authorId ?? authorUsername, post.author)) : undefined} />
         </header>
 
         {renderTextWithHashtags(post.text)}

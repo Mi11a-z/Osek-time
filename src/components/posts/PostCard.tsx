@@ -15,6 +15,7 @@ import { PostMenu } from "../profile/PostMenu";
 import { ReportDialog } from "./ReportDialog";
 import { blockUser, removePost, useModeration } from "../../moderation";
 import { renderTextWithHashtags } from "@/src/hashtag";
+import { sharedApiRequest } from "@/src/lib/shared-api";
 
 type PostCardProps = {
   post: LocalPost;
@@ -50,6 +51,17 @@ export function PostCard({ post, variant, onHashtagClick, onCityClick }: PostCar
     return saved;
   }
 
+  const authorUsername = post.authorUsername || (post.isOwn ? profile.username : "");
+  async function runAdminAction(action: string, payload: Record<string, unknown>, localUpdate: () => void) {
+    try {
+      await sharedApiRequest("/api/admin/moderation", { method: "POST", body: JSON.stringify({ action, ...payload }) });
+      localUpdate();
+      window.location.reload();
+    } catch (cause) {
+      setActionFailed(true);
+    }
+  }
+
   const href = `/post/${post.id}`;
   const featured = variant === "featured";
   const copySize = variant === "short"
@@ -75,9 +87,9 @@ export function PostCard({ post, variant, onHashtagClick, onCityClick }: PostCar
           <PostMenu
             variant="header"
             onReport={() => setReporting(true)}
-            onDelete={post.isOwn ? () => saveAction(() => deleteSharedPost(post.id)) : isAdmin ? () => removePost(post.id, { authorId, author: post.author, postText: post.text }) : undefined}
+            onDelete={post.isOwn ? () => saveAction(() => deleteSharedPost(post.id)) : isAdmin ? () => void runAdminAction("hide-post", { postId: post.id }, () => removePost(post.id, { authorId, author: post.author, postText: post.text })) : undefined}
             deleteLabel={post.isOwn ? "Удалить публикацию" : "Удалить пост (админ)"}
-            onBlockAuthor={isAdmin && authorId ? () => blockUser(authorId, post.author) : undefined}
+            onBlockAuthor={isAdmin && authorUsername ? () => void runAdminAction("block-user", { username: authorUsername }, () => blockUser(authorId ?? authorUsername, post.author)) : undefined}
           />
         }
       />

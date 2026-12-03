@@ -1,99 +1,40 @@
-
 "use client";
 
 import Link from "next/link";
 import { Icon, type IconName } from "../ui/Icon";
 
-export type NavTab = "Лента" | "Популярное" | "Сохранённое";
+export type NavTab = "Лента" | "Популярное" | "Сохранённое" | "Профиль";
 
-const navigation: { name: NavTab; icon: IconName; href: string }[] = [
+const navigation: { name: NavTab | "Профиль"; icon: IconName; href: string }[] = [
   { name: "Лента", icon: "home", href: "/" },
   { name: "Популярное", icon: "flame", href: "/popular" },
   { name: "Сохранённое", icon: "bookmark", href: "/saved" },
+  { name: "Профиль", icon: "user", href: "/profile" },
 ];
 
-const headerClass = `flex items-end justify-between [gap:var(--layout-header-gap)]
-  [padding:var(--layout-header-padding)] [border-bottom:var(--borders-strong)_solid_var(--ink)]
-  max-[1240px]:[gap:var(--layout-header-gap-at1240)]
-  max-[1000px]:flex-col max-[1000px]:items-stretch max-[1000px]:[gap:var(--layout-header-gap-at1000)]
-  max-[480px]:px-0 max-[480px]:[gap:var(--layout-header-gap-at480)]`;
-
-const logoClass = `font-display whitespace-nowrap [font-size:var(--headings-logo)] [font-weight:var(--font-weights-heavy)]
-  [line-height:var(--headings-logo-line-height)] [letter-spacing:var(--headings-logo-letter-spacing)]
-  max-[1240px]:[font-size:var(--headings-logo-at1240)] max-[1000px]:[font-size:var(--headings-logo-at1000)]
-  max-[800px]:[font-size:var(--headings-logo-at800)] max-[480px]:[font-size:var(--headings-logo-at480)]`;
-
-const captionClass = `mt-0.5 pl-2 leading-[1.3] tracking-[0.02em] [font-size:var(--font-sizes-title-small)]
-  max-[1240px]:[font-size:var(--font-sizes-body)]
-  max-[1000px]:pl-0 max-[1000px]:[font-size:var(--font-sizes-body-large)]
-  max-[480px]:mt-1.5 max-[480px]:[font-size:var(--font-sizes-meta)]`;
-
-const navigationClass = `flex flex-1 items-stretch justify-between mb-2.5 [max-width:var(--layout-navigation-max-width)]
-  [gap:var(--layout-navigation-gap)] max-[1240px]:mb-0.5 max-[1240px]:[gap:var(--layout-navigation-gap-at1240)]
-  max-[1000px]:w-full max-[1000px]:[max-width:var(--layout-navigation-max-width-at1000)]
-  max-[800px]:[gap:var(--layout-navigation-gap-at800)]`;
-
-const navigationItemClass = `flex items-center justify-center gap-3 [padding:18px_12px]
-  [border-bottom-width:var(--borders-focus)] border-solid [font-size:var(--font-sizes-body-large)]
-  [font-weight:var(--font-weights-bold)] whitespace-nowrap no-underline
-  focus-visible:[outline:var(--borders-focus)_solid_var(--coral)] focus-visible:outline-offset-4
-  max-[1240px]:gap-[7px] max-[1240px]:px-2 max-[1240px]:[font-size:var(--font-sizes-meta)]
-  max-[1000px]:flex-1 max-[1000px]:[padding:12px_8px] max-[1000px]:[font-size:var(--font-sizes-body)]
-  max-[800px]:flex-col max-[800px]:gap-2 max-[800px]:[font-size:var(--font-sizes-label)]
-  max-[480px]:[padding:11px_2px] max-[480px]:gap-[7px] max-[480px]:[font-size:var(--font-sizes-micro)]`;
-
-const navigationIconClass = "size-[27px] max-[1240px]:size-[23px]";
-
-export function FeedHeader({
-  activeNav,
-}: {
-  activeNav: NavTab;
-}) {
+export function FeedHeader({ activeNav }: { activeNav: NavTab }) {
   return (
-    <header className={headerClass}>
-      <div className="shrink-0 max-[1000px]:text-center">
-        <Link
-          href="/"
-          className="no-underline text-inherit inline-block"
-        >
-          <h1 className={logoClass}>Osek Time</h1>
-          <p className={captionClass}>Обсуждают в Казахстане</p>
-        </Link>
-      </div>
+    <header className="grid grid-cols-[minmax(300px,0.95fr)_minmax(0,2fr)] items-center gap-6 border-b border-ink pb-3 pt-2 max-[1000px]:grid-cols-1 max-[1000px]:gap-3 max-[1000px]:pb-2 max-[480px]:gap-2">
+      <Link href="/" className="inline-block w-fit text-ink no-underline max-[1000px]:mx-auto max-[1000px]:text-center">
+        <span className="block whitespace-nowrap font-display text-[clamp(38px,3.3vw,54px)] font-extrabold leading-[0.92] tracking-[-0.07em] max-[1000px]:text-[48px] max-[480px]:text-[40px]">Osek Time</span>
+        <span className="mt-1 block pl-1 text-[15px] leading-tight text-ink max-[480px]:text-xs">Обсуждают в Казахстане</span>
+      </Link>
 
-      <nav className={navigationClass} aria-label="Основная навигация">
+      <nav aria-label="Основная навигация" className="grid grid-cols-4 items-stretch gap-2 max-[1000px]:gap-1 max-[480px]:gap-0">
         {navigation.map((item) => {
           const active = item.name === activeNav;
-
           return (
             <Link
-              key={item.name}
+              key={item.href}
               href={item.href}
-              className={`${navigationItemClass} ${
-                active
-                  ? "text-coral-deep border-coral"
-                  : "text-inherit border-transparent"
-              }`}
               aria-current={active ? "page" : undefined}
+              className={`flex min-h-[58px] items-center justify-center gap-2 border-b-2 px-2 text-center text-[16px] font-bold no-underline transition-colors max-[1000px]:min-h-[48px] max-[1000px]:text-sm max-[480px]:flex-col max-[480px]:gap-1 max-[480px]:px-0 max-[480px]:text-[11px] ${active ? "border-coral text-coral-deep" : "border-transparent text-ink hover:text-coral-deep"}`}
             >
-              <Icon
-                name={item.icon}
-                className={`${navigationIconClass} ${
-                  active && item.icon === "home" ? "fill-current" : ""
-                }`}
-              />
+              <Icon name={item.icon} className="size-[23px] max-[480px]:size-[19px]" />
               <span>{item.name}</span>
             </Link>
           );
         })}
-
-        <Link
-          href="/profile"
-          className={`${navigationItemClass} text-inherit border-transparent`}
-        >
-          <Icon name="user" className={navigationIconClass} />
-          <span>Профиль</span>
-        </Link>
       </nav>
     </header>
   );

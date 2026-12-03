@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { AdminChart } from './AdminChart';
+import { sharedApiRequest } from '@/src/lib/shared-api';
 import { useEffect, useState, useMemo } from "react";
 import { BackHeader } from "../ui/BackHeader";
 import { useLocalData, type LocalPost } from "../../data/local-store";
@@ -52,7 +54,14 @@ function formatDate(ts: number) {
 export function AdminPanel({ section = "overview" }: { section?: AdminSection }) {
   const { ready, role, reports, removed, blocked, history } = useModeration();
   const localData = useLocalData();
-  const [now, setNow] = useState<number | null>(null);
+  const [dashboardStats, setDashboardStats] = useState<{
+    users: { total: number; today: number; week: number; month: number };
+    posts: { total: number; today: number; week: number; month: number };
+    reports: { total: number; today: number; week: number; month: number };
+    moderation: { hiddenPosts: number; blockedUsers: number; newReports: number };
+    popularHashtags: [string, number][];
+  } | null>(null);
+  const [userStatsError, setUserStatsError] = useState(false);
 
   // Состояния фильтров, сортировки и поиска
   const [cityFilter, setCityFilter] = useState("Все города");
@@ -62,10 +71,13 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
   const [reportFilter, setReportFilter] = useState<"all" | "new" | "done">("all");
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setNow(Date.now()), 0);
-    return () => window.clearTimeout(timer);
-  }, []);
-
+    if (!ready || role !== "admin" || section !== "overview") return;
+    let cancelled = false;
+    sharedApiRequest<typeof dashboardStats>("/api/admin/stats")
+      .then((stats) => { if (!cancelled && stats) { setDashboardStats(stats); setUserStatsError(false); } })
+      .catch(() => { if (!cancelled) setUserStatsError(true); });
+    return () => { cancelled = true; };
+  }, [ready, role, section]);
   const allPosts = useMemo(() => [
     ...samplePosts.filter((post) => !localData.posts.some((localPost) => localPost.id === post.id)),
     ...localData.posts,
@@ -173,17 +185,8 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
   }
 
   const posts = allPosts.filter((post) => !removed.includes(post.id));
-  const periods = [
-    { id: "day", label: "Сегодня", since: now === null ? Infinity : new Date(new Date(now).setHours(0, 0, 0, 0)).getTime() },
-    { id: "week", label: "7 дней", since: now === null ? Infinity : now - 7 * 24 * 60 * 60 * 1000 },
-    { id: "month", label: "30 дней", since: now === null ? Infinity : now - 30 * 24 * 60 * 60 * 1000 },
-  ];
-  const cityCounts = posts.reduce<Record<string, number>>((counts, post) => {
-    const city = post.city.trim();
-    if (city) counts[city] = (counts[city] ?? 0) + 1;
-    return counts;
-  }, {});
-  const popularCities = Object.entries(cityCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const periods = [{ id: "day", label: "Сегодня" }, { id: "week", label: "7 дней" }, { id: "month", label: "30 дней" }];
+  const popularTopics = dashboardStats?.popularHashtags.slice(0, 5) ?? [];
 
   const showFilterBar = section === "history" || section === "reports" || section === "new" || section === "done";
 
@@ -282,22 +285,24 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
           )}
 
           {section === "overview" && (
-            <section className="grid gap-4 lg:grid-cols-2" aria-label="Обзор активности">
-              <DashCard title="Пользователи" note="Регистрация недоступна в демо-режиме">
+           <div className="space-y-6">
+        <AdminChart />
+        <section className="grid gap-4 lg:grid-cols-2" aria-label="Обзор активности">
+              <DashCard title="Пользователи" note={userStatsError ? "Не удалось загрузить данные" : "Данные из общей базы"}>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <Metric label="Всего" value={localData.ready ? 1 : 0} />
-                  {periods.map((period) => <Metric key={period.id} label={`Новых · ${period.label}`} value="—" />)}
+                  <Metric label="Всего" value={dashboardStats?.users.total ?? "—"} />
+                  {periods.map((period) => <Metric key={period.id} label={`Новых · ${period.label}`} value={dashboardStats ? (period.id === "day" ? dashboardStats.users.today : period.id === "week" ? dashboardStats.users.week : dashboardStats.users.month) : "—"} />)}
                 </div>
-                <p className="mb-0 mt-4 text-sm text-muted">Приложение хранит один профиль в этом браузере, без списка аккаунтов и дат регистрации. Реальные цифры появятся, когда backend начнёт отдавать статистику.</p>
+                <p className="mb-0 mt-4 text-sm text-muted">Количество зарегистрированных аккаунтов и новых пользователей за выбранный период.</p>
               </DashCard>
 
-              <DashCard title="Популярные темы" note="Города в публикациях — доступные сейчас темы ленты">
-                {popularCities.length ? (
+              <DashCard title="Популярные хэштеги" note="Хэштеги в публикациях из базы данных">
+                {popularTopics.length ? (
                   <ol className="m-0 grid list-none gap-3 p-0">
-                    {popularCities.map(([city, count], index) => (
-                      <li key={city} className="flex items-center gap-3">
+                    {popularTopics.map(([topic, count], index) => (
+                      <li key={topic} className="flex items-center gap-3">
                         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-peach text-sm font-bold text-coral-deep">{index + 1}</span>
-                        <span className="font-semibold"># {city}</span>
+                        <span className="font-semibold">{topic.startsWith("#") ? topic : `# ${topic}`}</span>
                         <span className="ml-auto text-sm text-muted">{count} пост.</span>
                       </li>
                     ))}
@@ -307,29 +312,30 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
                 )}
               </DashCard>
 
-              <DashCard title="Публикации" note="Без удалённых">
+              <DashCard title="Публикации" note="Данные из MySQL">
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <Metric label="Всего в ленте" value={posts.length} />
+                  <Metric label="Всего в ленте" value={dashboardStats?.posts.total ?? "—"} />
                   {periods.map((period) => (
                     <Metric
                       key={period.id}
                       label={period.label}
-                      value={now === null ? "—" : localData.posts.filter((post) => post.createdAt && post.createdAt >= period.since && post.createdAt <= now).length}
+                      value={dashboardStats ? (period.id === "day" ? dashboardStats.posts.today : period.id === "week" ? dashboardStats.posts.week : dashboardStats.posts.month) : "—"}
                     />
                   ))}
                 </div>
-                <p className="mb-0 mt-4 text-sm text-muted">За период считаются посты, сохранённые в этом браузере. У демонстрационных постов даты нет.</p>
+                <p className="mb-0 mt-4 text-sm text-muted">Опубликованные записи за период из базы данных.</p>
               </DashCard>
 
               <DashCard title="Жалобы и модерация" note="Обновляется при обработке жалоб">
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <Metric label="Новые жалобы" value={newReports.length} />
-                  <Metric label="Всего жалоб" value={reports.length} />
-                  <Metric label="Постов удалено" value={removed.length} />
-                  <Metric label="Заблокировано" value={blocked.length} />
+                  <Metric label="Новые жалобы" value={dashboardStats?.moderation.newReports ?? "—"} />
+                  <Metric label="Всего жалоб" value={dashboardStats?.reports.total ?? "—"} />
+                  <Metric label="Скрытых постов" value={dashboardStats?.moderation.hiddenPosts ?? "—"} />
+                  <Metric label="Заблокировано" value={dashboardStats?.moderation.blockedUsers ?? "—"} />
                 </div>
               </DashCard>
             </section>
+            </div>
           )}
 
           {section === "removed" ? (
@@ -352,7 +358,7 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
                               {post && <span className="ml-2 text-sm text-muted">{post.city} · публикация №{id}</span>}
                               {!post && <span className="ml-2 text-sm text-muted">Публикация №{id}</span>}
                             </div>
-                            <button type="button" onClick={() => restorePost(id)} className={`${pillClass} border-line bg-transparent hover:border-coral`}>Восстановить</button>
+                            <button type="button" onClick={() => void sharedApiRequest("/api/admin/moderation", { method: "POST", body: JSON.stringify({ action: "restore-post", postId: id }) }).then(() => { restorePost(id); window.location.reload(); }).catch((error) => window.alert(error instanceof Error ? error.message : "Не удалось восстановить пост."))} className={`${pillClass} border-line bg-transparent hover:border-coral`}>Восстановить</button>
                           </div>
                           {(post?.text || removedEvent?.postText || post?.question) && <p className={`${adminPostPreviewClass} whitespace-pre-wrap`}>{post?.text || removedEvent?.postText || post?.question}</p>}
                           {post?.image && <Image src={post.image} alt={post.imageAlt ?? "Изображение из удалённой публикации"} width={1200} height={800} unoptimized className="mt-3 max-h-96 w-full rounded-xl object-contain" />}
@@ -373,7 +379,7 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
                 {blocked.map((id) => (
                   <li key={id} className={`flex items-center justify-between gap-3 ${adminCardClass}`}>
                     <span className="[font-weight:var(--font-weights-bold)]">{id}</span>
-                    <button type="button" onClick={() => unblockUser(id)} className={`${pillClass} border-line bg-transparent hover:border-coral`}>
+                    <button type="button" onClick={() => void sharedApiRequest("/api/admin/moderation", { method: "POST", body: JSON.stringify({ action: "unblock-user", username: id }) }).then(() => { unblockUser(id); window.location.reload(); }).catch((error) => window.alert(error instanceof Error ? error.message : "Не удалось снять блокировку."))} className={`${pillClass} border-line bg-transparent hover:border-coral`}>
                       Разблокировать
                     </button>
                   </li>
@@ -517,6 +523,16 @@ function ReportCard({
   const reason = reportReasons.find((r) => r.id === report.reason);
   const isNew = report.status === "new";
 
+  async function runAction(action: string, payload: Record<string, unknown>, localUpdate: () => void) {
+    try {
+      await sharedApiRequest("/api/admin/moderation", { method: "POST", body: JSON.stringify({ action, ...payload }) });
+      localUpdate();
+      window.location.reload();
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "Не удалось выполнить действие.");
+    }
+  }
+
   return (
     <li className={adminCardClass}>
       <div className="flex flex-wrap items-center gap-2">
@@ -548,19 +564,19 @@ function ReportCard({
 
       {isNew ? (
         <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" onClick={() => removePost(report.postId, { authorId: report.authorId, author: report.postAuthor, postText: report.postText })} className={`${pillClass} border-coral bg-coral [color:var(--colors-white)] hover:bg-coral-deep`}>
+          <button type="button" onClick={() => void runAction("hide-post", { postId: report.postId }, () => removePost(report.postId, { authorId: report.authorId, author: report.postAuthor, postText: report.postText }))} className={`${pillClass} border-coral bg-coral [color:var(--colors-white)] hover:bg-coral-deep`}>
             Удалить пост
           </button>
           <button
             type="button"
             disabled={!report.authorId}
             title={report.authorId ? undefined : "Автор анонимный — блокировка недоступна"}
-            onClick={() => report.authorId && blockUser(report.authorId, report.postAuthor)}
+            onClick={() => account && void runAction("block-user", { username: account }, () => blockUser(report.authorId!, report.postAuthor))}
             className={`${pillClass} border-ink bg-transparent hover:bg-ink hover:[color:var(--colors-white)] disabled:cursor-not-allowed disabled:opacity-50`}
           >
             Заблокировать автора
           </button>
-          <button type="button" onClick={() => dismissReport(report.id)} className={`${pillClass} border-line bg-transparent hover:border-coral`}>
+          <button type="button" onClick={() => void runAction("dismiss-report", { reportId: report.id }, () => dismissReport(report.id))} className={`${pillClass} border-line bg-transparent hover:border-coral`}>
             Отклонить
           </button>
         </div>
@@ -568,7 +584,7 @@ function ReportCard({
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <span className="text-muted">Решение: {report.resolution ?? "—"}</span>
           {postRemoved && (
-            <button type="button" onClick={() => restorePost(report.postId)} className={`${pillClass} border-line bg-transparent hover:border-coral`}>
+            <button type="button" onClick={() => void runAction("restore-post", { postId: report.postId }, () => restorePost(report.postId))} className={`${pillClass} border-line bg-transparent hover:border-coral`}>
               Восстановить пост
             </button>
           )}

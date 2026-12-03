@@ -1,0 +1,51 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
+import { sharedApiRequest } from "@/src/lib/shared-api";
+
+type DailyStats = { date: string; users: number; posts: number; reports: number; hashtags: number };
+type StatsResponse = { daily: DailyStats[]; users: { total: number; today: number; week: number; month: number } };
+
+export function AdminChart() {
+  const [data, setData] = useState<DailyStats[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    sharedApiRequest<StatsResponse>("/api/admin/stats")
+      .then((result) => { if (!cancelled) { setData(result.daily); window.dispatchEvent(new CustomEvent("admin-stats-loaded", { detail: result })); setFailed(false); } })
+      .catch(() => { if (!cancelled) setFailed(true); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
+
+
+  return (
+    <div className="bg-white p-6 rounded-2xl shadow-sm border border-orange-100 mb-6">
+      <div className="flex justify-between items-center mb-4">
+        <h3 className="text-lg font-semibold text-zinc-800">Статистика по дням</h3>
+        <span className="text-xs text-zinc-400 bg-orange-50 px-2.5 py-1 rounded-full">
+          {loading ? "Загрузка…" : failed ? "Не удалось загрузить" : "Данные из MySQL"}
+        </span>
+      </div>
+      {failed ? <p className="py-16 text-center text-muted">Не удалось загрузить статистику. Обнови страницу.</p> : (
+        <div className="h-64 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={data}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
+              <XAxis dataKey="date" stroke="#9ca3af" fontSize={12} tickLine={false} />
+              <YAxis stroke="#9ca3af" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
+              <Tooltip contentStyle={{ backgroundColor: "#ffffff", borderRadius: "12px", border: "1px solid #fed7aa", boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)" }} />
+              <Area type="monotone" dataKey="users" stroke="#f97316" fill="#ffedd5" strokeWidth={2} name="Новые пользователи" />
+              <Area type="monotone" dataKey="posts" stroke="#3b82f6" fill="#eff6ff" strokeWidth={2} name="Посты" />
+              <Area type="monotone" dataKey="hashtags" stroke="#8b5cf6" fill="#ede9fe" strokeWidth={2} name="Хэштеги" />
+              <Area type="monotone" dataKey="reports" stroke="#ef4444" fill="#fee2e2" strokeWidth={2} name="Жалобы" />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+    </div>
+  );
+}

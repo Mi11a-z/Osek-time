@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { SearchSuggestions } from "./SearchSuggestions";
 import { Icon } from "../ui/Icon";
 
-const cities = ["Все города", "Алматы", "Астана", "Шымкент"];
+const allCitiesLabel = "Все города";
+const commonCities = ["Алматы", "Астана", "Шымкент"];
 
 const toolbarClass = `flex items-center justify-between [gap:var(--layout-toolbar-gap)] [margin:var(--layout-toolbar-margin)]
   max-[1000px]:flex-wrap max-[1000px]:[gap:var(--layout-toolbar-gap-at1000)] max-[1000px]:my-5
@@ -29,6 +31,7 @@ const searchClass = `flex items-center gap-[14px] [width:var(--search-width)] [m
 
 interface FeedToolbarProps {
   activeCity: string;
+  cities: string[];
   onCityChange: (city: string) => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
@@ -36,28 +39,54 @@ interface FeedToolbarProps {
 
 export function FeedToolbar({
   activeCity,
+  cities,
   onCityChange,
   searchQuery,
   onSearchChange,
 }: FeedToolbarProps) {
-
-  const visibleCities = cities.includes(activeCity) ? cities : [...cities, activeCity];
+  const [cityMenuOpen, setCityMenuOpen] = useState(false);
+  const availableCities = [...new Set([...commonCities, ...cities].map((city) => city.trim()).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, "ru"));
+  if (activeCity !== allCitiesLabel && !availableCities.includes(activeCity)) {
+    availableCities.push(activeCity);
+    availableCities.sort((a, b) => a.localeCompare(b, "ru"));
+  }
 
   return (
     <section className={toolbarClass} aria-label="Города и поиск">
-      <div className={citiesClass} role="group" aria-label="Выбор города">
-        {visibleCities.map((city) => (
+      <div className={citiesClass}>
+        <div className="relative min-w-0">
           <button
-            key={city}
             type="button"
-            onClick={() => onCityChange(city)}
-            className={`${chipClass} ${activeCity === city ? "bg-coral border-coral [color:var(--colors-white)] px-[22px]" : "bg-transparent border-line text-inherit max-[1240px]:px-[21px]"}`}
-            aria-pressed={activeCity === city}
+            onClick={() => setCityMenuOpen((open) => !open)}
+            className={`${chipClass} w-full ${activeCity !== allCitiesLabel ? "bg-coral border-coral [color:var(--colors-white)] px-[22px]" : "bg-transparent border-line text-inherit max-[1240px]:px-[21px]"}`}
+            aria-expanded={cityMenuOpen}
+            aria-haspopup="listbox"
           >
-            {city === "Все города" && <Icon name="globe" className="size-[23px] max-[480px]:size-4" />}
-            {city}
+            <Icon name="globe" className="size-[23px] max-[480px]:size-4 shrink-0" />
+            <span className="truncate">{activeCity === allCitiesLabel ? allCitiesLabel : activeCity}</span>
+            <span aria-hidden="true" className="text-xs">{cityMenuOpen ? "▲" : "▼"}</span>
           </button>
-        ))}
+          {cityMenuOpen && (
+            <div role="listbox" aria-label="Выберите город" className="absolute left-0 top-full z-30 mt-2 max-h-72 min-w-full overflow-y-auto rounded-xl border border-line bg-[var(--colors-surface)] p-1 shadow-lg">
+              {[allCitiesLabel, ...availableCities].map((city) => (
+                <button
+                  key={city}
+                  type="button"
+                  role="option"
+                  aria-selected={activeCity === city}
+                  onClick={() => {
+                    onCityChange(city);
+                    setCityMenuOpen(false);
+                  }}
+                  className={`block w-full rounded-lg px-4 py-2.5 text-left whitespace-nowrap hover:bg-peach ${activeCity === city ? "bg-peach font-semibold text-coral-deep" : ""}`}
+                >
+                  {city}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
       <SearchSuggestions className={searchClass} value={searchQuery} onChange={onSearchChange} />
     </section>

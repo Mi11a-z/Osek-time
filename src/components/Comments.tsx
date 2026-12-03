@@ -80,7 +80,7 @@ export function Comments({ comments, onAdd, onDelete, variant, error }: Comments
         </span>
       </button>
       <p className="mb-2 text-muted [font-size:var(--font-sizes-meta)]">
-        {canComment ? isAnonymous ? "Комментарий будет опубликован анонимно." : <>Комментарий от <strong>@{profile.username}</strong></> : <>Чтобы написать комментарий, <a href="/profile" className="underline">войдите в аккаунт</a>.</>}
+        {canComment ? isAnonymous ? "Комментарий будет опубликован анонимно." : <>Комментарий от <strong>@{profile.username}</strong></> : <>Чтобы написать комментарий, <a href="/profile" className="underline">войдите или зарегистрируйтесь</a>.</>}
       </p>
       {replyId && <div className="mb-2 flex items-center justify-between gap-3 rounded-lg bg-peach px-3 py-2 text-sm"><span>Ответ {replyTarget ? (replyTarget.isAnonymous ? "анониму" : `@${replyTarget.username}`) : "на удалённый комментарий"}</span><button type="button" onClick={() => setReplyId(null)} aria-label="Отменить ответ" className="text-muted">✕</button></div>}
       <form onSubmit={handleSubmit} className={classes.form}>

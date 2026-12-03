@@ -162,6 +162,7 @@ function FeedContent({ section }: { section: FeedSection }) {
 
       <FeedToolbar
         activeCity={activeCity}
+        cities={[profile.city, ...posts.map((post) => post.city)]}
         onCityChange={(city) => updateFilters({ city: city === "Все города" ? null : city })}
         searchQuery={searchQuery}
         onSearchChange={handleSearchChange}

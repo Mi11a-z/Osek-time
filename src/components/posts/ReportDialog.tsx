@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { addReport, reportReasons, type NewReport, type ReportReason } from "../../moderation";
+import { sharedApiRequest } from "@/src/lib/shared-api";
 
 type ReportDialogProps = {
   post: Pick<NewReport, "postId" | "postText" | "postAuthor" | "authorId">;
@@ -12,6 +13,8 @@ export function ReportDialog({ post, onClose }: ReportDialogProps) {
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState("");
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -22,10 +25,19 @@ export function ReportDialog({ post, onClose }: ReportDialogProps) {
   const needsDetails = reason === "other";
   const canSend = reason !== null && (!needsDetails || details.trim().length > 0);
 
-  function submit() {
-    if (!reason || !canSend) return;
-    addReport({ ...post, reason, details: details.trim() });
-    setSent(true);
+  async function submit() {
+    if (!reason || !canSend || sending) return;
+    setSending(true);
+    setError("");
+    try {
+      const created = await sharedApiRequest<{ id: string }>("/api/reports", { method: "POST", body: JSON.stringify({ postId: post.postId, reason }) });
+      addReport({ ...post, reason, details: details.trim() }, created.id);
+      setSent(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Не удалось отправить жалобу.");
+    } finally {
+      setSending(false);
+    }
   }
 
   return (
@@ -89,6 +101,8 @@ export function ReportDialog({ post, onClose }: ReportDialogProps) {
               />
             </div>
 
+            {error && <p role="alert" className="mt-3 text-sm text-coral-deep">{error}</p>}
+
             {/* кнопки всегда видны */}
             <div className="mt-4 flex shrink-0 justify-end gap-2">
               <button type="button" onClick={onClose} className="cursor-pointer rounded-[var(--radii-pill)] border-solid border-line bg-transparent px-5 py-2.5 [border-width:var(--borders-thin)]">
@@ -96,11 +110,11 @@ export function ReportDialog({ post, onClose }: ReportDialogProps) {
               </button>
               <button
                 type="button"
-                disabled={!canSend}
+                disabled={!canSend || sending}
                 onClick={submit}
                 className="cursor-pointer rounded-[var(--radii-pill)] border-0 bg-coral px-5 py-2.5 [color:var(--colors-white)] [font-weight:var(--font-weights-bold)] hover:bg-coral-deep disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Отправить
+                {sending ? "Отправляем…" : "Отправить"}
               </button>
             </div>
           </>
