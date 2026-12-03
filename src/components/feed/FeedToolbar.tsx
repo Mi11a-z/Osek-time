@@ -7,13 +7,10 @@ import { Icon } from "../ui/Icon";
 const allCitiesLabel = "Все города";
 const commonCities = ["Алматы", "Астана", "Шымкент"];
 
-const toolbarClass = `flex items-center justify-between [gap:var(--layout-toolbar-gap)] [margin:var(--layout-toolbar-margin)]
-  max-[1000px]:flex-wrap max-[1000px]:[gap:var(--layout-toolbar-gap-at1000)] max-[1000px]:my-5
-  max-[480px]:[gap:var(--layout-toolbar-gap-at480)] max-[480px]:my-[17px]`;
+const toolbarClass = `flex items-stretch gap-3 [margin:var(--layout-toolbar-margin)]
+  max-[1000px]:my-5 max-[480px]:my-[17px] max-[480px]:flex-col`;
 
-const citiesClass = `flex flex-wrap gap-[14px] max-[1240px]:gap-2.5 max-[1000px]:flex-1
-  max-[800px]:grid max-[800px]:grid-cols-[1.35fr_1fr_1fr_1.1fr] max-[800px]:gap-2
-  max-[480px]:w-full max-[480px]:grid-cols-[1.4fr_1fr_1fr_1.15fr] max-[480px]:gap-1.5`;
+const citiesClass = `min-w-0 shrink-0 max-[480px]:w-full`;
 
 const chipClass = `flex items-center justify-center gap-3 [min-height:var(--buttons-city-height)]
   [padding:var(--buttons-city-padding)] [border-width:var(--borders-thin)] border-solid
@@ -22,11 +19,10 @@ const chipClass = `flex items-center justify-center gap-3 [min-height:var(--butt
   max-[480px]:min-h-[42px] max-[480px]:[padding:9px_7px] max-[480px]:[font-size:var(--font-sizes-caption)]
   max-[480px]:[border-radius:var(--radii-chip-small)] max-[480px]:gap-[5px]`;
 
-const searchClass = `flex items-center gap-[14px] [width:var(--search-width)] [min-width:var(--search-min-width)]
+const searchClass = `flex min-w-0 flex-1 items-center gap-[14px]
   [padding:var(--search-padding)] [border:var(--borders-thin)_solid_var(--line)] [border-radius:var(--radii-panel)]
-  [min-height:var(--search-height)] max-[1240px]:[width:var(--search-width-at1240)] max-[1240px]:px-[17px]
-  max-[1000px]:[width:var(--search-width-at1000)]
-  max-[480px]:[min-width:var(--search-min-width-at480)] max-[480px]:[min-height:var(--search-height-at480)]
+  [min-height:var(--search-height)] max-[1240px]:px-[17px]
+  max-[480px]:w-full max-[480px]:flex-none max-[480px]:[min-height:var(--search-height-at480)]
   max-[480px]:[border-radius:var(--radii-search-small)] max-[480px]:[padding:var(--search-padding-at480)] max-[480px]:gap-2.5`;
 
 interface FeedToolbarProps {

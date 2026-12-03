@@ -160,6 +160,7 @@ function FeedContent({ section }: { section: FeedSection }) {
         activeNav={activeNav}
       />
 
+      <div className="mx-auto w-full [max-width:var(--layout-posts-max-width)]">
       <FeedToolbar
         activeCity={activeCity}
         cities={[profile.city, ...posts.map((post) => post.city)]}
@@ -176,6 +177,7 @@ function FeedContent({ section }: { section: FeedSection }) {
         }
         onPublished={handlePublished}
       />
+      </div>
 
       {/* Переключатель: Рекомендации / Подписки (только на главной) */}
       {section === "feed" && (
