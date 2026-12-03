@@ -8,7 +8,7 @@ import {
 
 import { FeedHeader, type NavTab } from "../components/feed/FeedHeader";
 import { matchesCitySearch } from "../data/city-search";
-import { containsHashtag, fullHashtag } from "../hashtag";
+import { containsHashtagPrefix } from "../hashtag";
 import { FeedToolbar } from "../components/feed/FeedToolbar";
 import type { FeedMode } from "../components/feed/FeedTabs";
 import { PostComposer } from "../components/feed/PostComposer";
@@ -52,7 +52,7 @@ function FeedContent({ section }: { section: FeedSection }) {
   const router = useRouter();
   const activeTag = searchParams.get("tag");
   const activeCity = searchParams.get("city") || "Все города";
-  const searchQuery = activeTag ? `#${activeTag}` : freeSearch;
+  const searchQuery = activeTag ? `#${activeTag}` : freeSearch || (activeCity !== "Все города" ? activeCity : "");
   const queryString = searchParams.toString();
   const popularHref = section === "popular"
     ? `/${queryString ? `?${queryString}` : ""}`
@@ -68,9 +68,11 @@ function FeedContent({ section }: { section: FeedSection }) {
   }
 
   function handleSearchChange(value: string) {
-    const tag = fullHashtag.test(value) ? value.slice(1) : null;
-    setFreeSearch(tag ? "" : value);
-    updateFilters({ tag });
+    const trimmed = value.trim();
+    const tagQuery = /^#[\p{L}\p{N}_]*$/u.test(trimmed) && trimmed.length > 1;
+    const tag = tagQuery ? trimmed.slice(1) : null;
+    setFreeSearch(tagQuery ? "" : value);
+    updateFilters({ tag, city: null });
   }
 
   function handleHashtagClick(tag: string) {
@@ -121,7 +123,7 @@ function FeedContent({ section }: { section: FeedSection }) {
       authorFields.some((field) => field.replace(/^@/, "").includes(cleanQuery));
 
     const matchesSearch = activeTag
-      ? matchesCitySearch(post.city, activeTag, true) || containsHashtag(post.text, activeTag) || containsHashtag(post.question ?? "", activeTag)
+      ? matchesCitySearch(post.city, activeTag, true) || containsHashtagPrefix(post.text, activeTag) || containsHashtagPrefix(post.question ?? "", activeTag)
       : !query || post.text.toLowerCase().includes(query) || (post.question ?? "").toLowerCase().includes(query) || matchesAuthor || (!query.startsWith("@") && matchesCitySearch(post.city, query));
 
     return (
@@ -172,9 +174,8 @@ function FeedContent({ section }: { section: FeedSection }) {
 
       <div className="mx-auto w-full [max-width:var(--layout-posts-max-width)]">
       <FeedToolbar
-        activeCity={activeCity}
         cities={[profile.city, ...posts.map((post) => post.city)]}
-        onCityChange={(city) => { setFreeSearch(""); updateFilters({ city: city === "Все города" ? null : city, tag: null }); }}
+        onCitySelect={(city) => { setFreeSearch(""); updateFilters({ city: city === "Все города" ? null : city, tag: null }); }}
         searchQuery={searchQuery}
         onSearchChange={handleSearchChange}
         isPopular={section === "popular"}

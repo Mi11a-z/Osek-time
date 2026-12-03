@@ -26,6 +26,7 @@ export function SearchSuggestions({ className, value, onChange, cities, onCitySe
   const visiblePosts = local.ready && moderation.ready ? local.posts.filter((post) => !moderation.removed.includes(post.id) && !(post.isOwn && ownBlocked) && !(post.named && (moderation.blocked.includes(post.author) || moderation.blocked.includes(post.authorUsername ?? "")))) : [];
   const accounts = new Map<string, Suggestion>();
   const tags = new Map<string, number>();
+  const uniqueCities = [...new Map(cities.map((city) => city.trim()).filter(Boolean).map((city) => [normalizeCity(city), city])).values()];
   if (local.ready && moderation.ready && local.profile.username && !ownBlocked) accounts.set(local.profile.username.toLowerCase(), { key: `user:${local.profile.username}`, kind: "user", label: `@${local.profile.username}`, detail: local.profile.name, avatar: local.avatar ?? undefined, href: "/profile" });
   for (const post of visiblePosts) {
     if (post.named && !post.isOwn && post.authorUsername) {
@@ -36,12 +37,12 @@ export function SearchSuggestions({ className, value, onChange, cities, onCitySe
     for (const tag of postTags) tags.set(tag, (tags.get(tag) ?? 0) + 1);
   }
   const raw = value.trim();
-  const searching = Boolean(query);
+  const searching = Boolean(query) || raw.startsWith("#");
   const groups: { label: string; items: Suggestion[] }[] = searching ? [
     { label: "Люди", items: raw.startsWith("#") ? [] : [...accounts.values()].filter((item) => `${item.label} ${item.detail}`.toLocaleLowerCase("ru").includes(query)).slice(0, 4) },
-    { label: "Города", items: raw.startsWith("@") ? [] : cities.filter((city) => matchesCitySearch(city, query)).slice(0, 4).map((city) => ({ key: `city:${city}`, kind: "city", label: city, detail: "Публикации города", value: city })) },
+    { label: "Города", items: raw.startsWith("@") ? [] : uniqueCities.filter((city) => matchesCitySearch(city, query)).slice(0, 4).map((city) => ({ key: `city:${normalizeCity(city)}`, kind: "city", label: city, detail: "Публикации города", value: city })) },
     { label: "Публикации", items: raw.startsWith("@") ? [] : visiblePosts.filter((post) => `${post.text} ${post.question ?? ""}`.toLocaleLowerCase("ru").includes(raw.toLocaleLowerCase("ru"))).slice(0, 4).map((post) => ({ key: `post:${post.id}`, kind: "post", label: post.text.trim() || post.question?.trim() || "Публикация", detail: `${!post.named ? "Аноним" : post.author} · ${post.city}`, href: `/post/${post.id}` })) },
-    { label: "Хэштеги", items: raw.startsWith("@") ? [] : [...tags].filter(([tag]) => tag.includes(query) || normalizeCity(tag).includes(normalizeCity(query))).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([tag, count]) => ({ key: `tag:${tag}`, kind: "tag", label: tag, detail: `Публикаций: ${count}`, value: tag })) },
+    { label: "Хэштеги", items: raw.startsWith("@") ? [] : [...tags].filter(([tag]) => query ? tag.slice(1).startsWith(query) : raw.startsWith("#")).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([tag, count]) => ({ key: `tag:${tag}`, kind: "tag", label: tag, detail: `Публикаций: ${count}`, value: tag })) },
   ] : [{ label: "Недавние запросы", items: history.map((item) => ({ key: `history:${item}`, kind: "history", label: item, value: item })) }];
   const items = groups.flatMap((group) => group.items);
   const expanded = open && (searching || history.length > 0);
