@@ -17,6 +17,7 @@ export function serializePost(post: PostWithRelations, viewer?: Pick<User, "id" 
   const revealAuthor = !post.isAnonymous || staff || post.authorId === viewer?.id;
   const comments = post.comments.map((comment) => ({
     id: comment.id,
+    parentId: comment.parentId ?? undefined,
     text: comment.content,
     username: comment.isAnonymous && !staff && comment.authorId !== viewer?.id ? "" : comment.author.username,
     isAnonymous: comment.isAnonymous,

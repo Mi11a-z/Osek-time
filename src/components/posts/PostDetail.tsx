@@ -94,7 +94,7 @@ export function PostDetail({ postId }: { postId: number }) {
 
       {reporting && <ReportDialog post={{ postId: post.id, postText: post.text, postAuthor: post.author, authorId }} onClose={() => setReporting(false)} />}
       <div id="post-comments">
-        <Comments variant="detail" comments={comments} onAdd={addComment} onDelete={deleteComment} />
+        <Comments variant="detail" comments={comments} onAdd={addComment} onDelete={deleteComment} error={error} />
       </div>
     </main>
   );

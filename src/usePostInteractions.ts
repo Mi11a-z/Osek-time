@@ -10,6 +10,6 @@ export function usePostInteractions(postId: number, fallbackPost?: LocalPost) {
     likes: post?.likes ?? 0, isLiked: post?.liked ?? false, isSaved: post?.saved ?? false,
     comments, error: snapshot.error,
     toggleLike: () => toggleSharedLike(postId, !post?.liked), toggleSave: () => toggleLocalSaved(postId),
-    addComment: (text: string, isAnonymous: boolean) => addSharedComment(postId, text, isAnonymous), deleteComment: (index: number) => deleteSharedComment(postId, index, comments),
+    addComment: (text: string, isAnonymous: boolean, parentId?: string) => addSharedComment(postId, text, isAnonymous, parentId), deleteComment: (index: number) => deleteSharedComment(postId, index, comments),
   };
 }

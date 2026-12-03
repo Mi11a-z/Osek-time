@@ -19,6 +19,7 @@ export async function GET(request: Request, { params }: RouteContext) {
 
     return apiJson(request, post.comments.map((comment) => ({
       id: comment.id,
+      parentId: comment.parentId ?? undefined,
       text: comment.content,
       username: comment.isAnonymous ? "Аноним" : comment.author.username,
       isAnonymous: comment.isAnonymous,
@@ -47,12 +48,19 @@ export async function POST(request: Request, { params }: RouteContext) {
     const post = await prisma.post.findFirst({ where: { id: postId, isHidden: false }, select: { id: true } });
     if (!post) return apiJson(request, { error: "Публикация не найдена." }, 404);
 
+    if (body.parentId !== undefined && (typeof body.parentId !== "string" || body.parentId.length > 191)) return apiJson(request, { error: "Некорректный комментарий для ответа." }, 400);
+    if (typeof body.parentId === "string") {
+      const parent = await prisma.comment.findFirst({ where: { id: body.parentId, postId }, select: { id: true } });
+      if (!parent) return apiJson(request, { error: "Комментарий, на который вы отвечаете, уже удалён." }, 404);
+    }
+
     const comment = await prisma.comment.create({
-      data: { postId, authorId: user.id, content: body.text.trim(), isAnonymous: body.isAnonymous === true },
+      data: { postId, authorId: user.id, content: body.text.trim(), isAnonymous: body.isAnonymous === true, parentId: typeof body.parentId === "string" ? body.parentId : null },
       include: { author: { select: { username: true } } },
     });
     return apiJson(request, {
       id: comment.id,
+      parentId: comment.parentId ?? undefined,
       text: comment.content,
       username: comment.isAnonymous ? "Аноним" : comment.author.username,
       isAnonymous: comment.isAnonymous,

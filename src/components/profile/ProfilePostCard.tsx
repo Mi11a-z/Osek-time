@@ -23,7 +23,7 @@ type ProfilePostCardProps = {
   onSave: (id: number) => boolean;
   onDelete: (id: number) => boolean;
   onEdit: (id: number, text: string) => boolean;
-  onAddComment: (id: number, text: string, isAnonymous: boolean) => boolean;
+  onAddComment: (id: number, text: string, isAnonymous: boolean, parentId?: string) => Promise<boolean>;
   onDeleteComment: (id: number, index: number, expectedComments: readonly LocalComment[]) => boolean;
 };
 
@@ -111,7 +111,7 @@ export function ProfilePostCard({
       <div hidden={!showComments}>
         <Comments
           comments={post.comments}
-          onAdd={(text, isAnonymous) => onAddComment(post.id, text, isAnonymous)}
+          onAdd={(text, isAnonymous, parentId) => onAddComment(post.id, text, isAnonymous, parentId)}
           onDelete={(index) => onDeleteComment(post.id, index, post.comments)}
           variant="feed"
         />

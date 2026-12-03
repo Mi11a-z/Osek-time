@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useLocalData, type LocalComment } from "../data/local-store";
 import { useModeration } from "../moderation";
 
 type CommentsProps = {
   comments: LocalComment[];
-  onAdd: (text: string, isAnonymous: boolean) => boolean | void;
+  onAdd: (text: string, isAnonymous: boolean, parentId?: string) => boolean | void | Promise<boolean | void>;
   onDelete: (index: number) => void;
   variant: "feed" | "detail";
   error?: string | null;
@@ -42,17 +42,25 @@ const styles = {
 export function Comments({ comments, onAdd, onDelete, variant, error }: CommentsProps) {
   const [input, setInput] = useState("");
   const [isAnonymous, setIsAnonymous] = useState(false);
+  const [replyId, setReplyId] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const itemRefs = useRef(new Map<string, HTMLLIElement>());
   const { profile, ready } = useLocalData();
   const moderation = useModeration();
   const canSeeAnonymousAuthor = moderation.ready && (moderation.role === "admin" || moderation.role === "moderator");
   const canComment = ready && /^[a-z0-9_.]{3,20}$/i.test(profile.username);
   const isDetail = variant === "detail";
   const classes = styles[variant];
+  const replyTarget = comments.find((comment) => comment.id === replyId);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canComment || !input.trim()) return;
-    if (onAdd(input.trim(), isAnonymous) !== false) setInput("");
+    if (!canComment || !input.trim() || sending) return;
+    setSending(true);
+    try {
+      if (await onAdd(input.trim(), isAnonymous, replyId ?? undefined) !== false) { setInput(""); setReplyId(null); }
+    } finally { setSending(false); }
   }
 
   const form = (
@@ -72,20 +80,22 @@ export function Comments({ comments, onAdd, onDelete, variant, error }: Comments
         </span>
       </button>
       <p className="mb-2 text-muted [font-size:var(--font-sizes-meta)]">
-        {canComment ? isAnonymous ? "Комментарий будет опубликован анонимно." : <>Комментарий от <strong>@{profile.username}</strong></> : <>Чтобы написать комментарий, укажите ник в <a href="/profile" className="underline">профиле</a>.</>}
+        {canComment ? isAnonymous ? "Комментарий будет опубликован анонимно." : <>Комментарий от <strong>@{profile.username}</strong></> : <>Чтобы написать комментарий, <a href="/profile" className="underline">войдите в аккаунт</a>.</>}
       </p>
+      {replyId && <div className="mb-2 flex items-center justify-between gap-3 rounded-lg bg-peach px-3 py-2 text-sm"><span>Ответ {replyTarget ? (replyTarget.isAnonymous ? "анониму" : `@${replyTarget.username}`) : "на удалённый комментарий"}</span><button type="button" onClick={() => setReplyId(null)} aria-label="Отменить ответ" className="text-muted">✕</button></div>}
       <form onSubmit={handleSubmit} className={classes.form}>
         <input
+          ref={inputRef}
           type="text"
           disabled={!canComment}
-          maxLength={5000}
+          maxLength={2000}
           value={input}
           onChange={(event) => setInput(event.target.value)}
           placeholder="Написать комментарий…"
           aria-label="Текст комментария"
           className={classes.input}
         />
-        <button type="submit" disabled={!canComment || !input.trim()} className={`${classes.submit} disabled:cursor-not-allowed disabled:opacity-50`}>Отправить</button>
+        <button type="submit" disabled={!canComment || !input.trim() || sending || Boolean(replyId && !replyTarget)} className={`${classes.submit} disabled:cursor-not-allowed disabled:opacity-50`}>{sending ? "Отправка…" : "Отправить"}</button>
       </form>
     </div>
   );
@@ -95,7 +105,8 @@ export function Comments({ comments, onAdd, onDelete, variant, error }: Comments
   ) : (
     <ul className={classes.list}>
       {comments.map((comment, index) => (
-        <li key={comment.id} className={classes.item}>
+        <li key={comment.id} ref={(element) => { if (element) itemRefs.current.set(comment.id, element); else itemRefs.current.delete(comment.id); }} className={classes.item}>
+          {comment.parentId && <button type="button" onClick={() => itemRefs.current.get(comment.parentId!)?.scrollIntoView({ behavior: "smooth", block: "center" })} className="mb-2 block w-full truncate border-l-2 border-coral pl-2 text-left text-xs text-muted hover:text-coral-deep">↳ Ответ {(() => { const parent = comments.find((entry) => entry.id === comment.parentId); return parent ? `${parent.isAnonymous ? "анониму" : `@${parent.username}`}: ${parent.text}` : "на комментарий"; })()}</button>}
           <span className={`${classes.author} inline-block align-top`}>
             {comment.isAnonymous ? <>
               Аноним
@@ -103,16 +114,17 @@ export function Comments({ comments, onAdd, onDelete, variant, error }: Comments
             </> : <>@{comment.username}:</>}
           </span>
           <span className={classes.text}>{comment.text}</span>
-          <button type="button" className={classes.remove} onClick={() => onDelete(index)} aria-label={`Удалить комментарий: ${comment.text}`}>
+          <button type="button" disabled={!canComment} onClick={() => { setReplyId(comment.id); inputRef.current?.focus(); }} className="ml-2 text-xs text-muted hover:text-coral-deep disabled:opacity-50">Ответить</button>
+          {comment.username && comment.username.toLowerCase() === profile.username.toLowerCase() && <button type="button" className={classes.remove} onClick={() => onDelete(index)} aria-label={`Удалить комментарий: ${comment.text}`}>
             удалить
-          </button>
+          </button>}
         </li>
       ))}
     </ul>
   );
 
   return (
-    <section className={classes.panel} aria-label="Комментарии">
+    <section className={classes.panel} aria-label="Комментарии" onClick={(event) => event.stopPropagation()}>
       {isDetail && <h2 className="mb-[14px] font-display [font-size:var(--font-sizes-section)]">Комментарии · {comments.length}</h2>}
       {isDetail ? <>{form}{list}</> : <>{list}{form}</>}
       {error && <p role="alert" className="mt-2 text-sm text-coral-deep">{error}</p>}

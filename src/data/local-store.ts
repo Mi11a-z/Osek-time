@@ -99,16 +99,19 @@ export function toggleSharedLike(postId: number, liked?: boolean) {
   return true;
 }
 
-export function addSharedComment(postId: number, text: string, isAnonymous: boolean) {
+export async function addSharedComment(postId: number, text: string, isAnonymous: boolean, parentId?: string) {
   if (!serverUser) { window.location.assign("/profile"); return false; }
-  void sharedApiRequest(`/api/posts/${postId}/comments`, {
+  try {
+  await sharedApiRequest(`/api/posts/${postId}/comments`, {
     method: "POST",
-    body: JSON.stringify({  text, isAnonymous }),
-  }).then(syncSharedPosts).catch(async (error: unknown) => {
-    await syncSharedPosts();
-    localStore.setExternalError(error instanceof Error ? error.message : "Не удалось сохранить комментарий.");
+    body: JSON.stringify({ text, isAnonymous, parentId }),
   });
+  await syncSharedPosts();
   return true;
+  } catch (error: unknown) {
+    localStore.setExternalError(error instanceof Error ? error.message : "Не удалось сохранить комментарий.");
+    return false;
+  }
 }
 
 export function deleteSharedComment(postId: number, index: number, expectedComments?: readonly LocalComment[]) {

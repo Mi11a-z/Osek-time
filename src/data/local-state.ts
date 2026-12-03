@@ -1,7 +1,7 @@
 import { posts as feedPosts, type Post } from "./posts";
 import { initialProfilePosts, profileUser, type ProfileUser } from "./profile";
 
-export type LocalComment = { id: string; text: string; username: string; isAnonymous: boolean; createdAt?: number };
+export type LocalComment = { id: string; text: string; username: string; isAnonymous: boolean; createdAt?: number; parentId?: string };
 export type LocalPoll = { question: string; options: string[]; votes: number[]; voted: number[]; multiple: boolean; closesAt: number };
 export type LocalPost = Omit<Post, "comments"> & { pinned?: boolean; poll?: LocalPoll; createdAt?: number; authorUsername?: string; comments: LocalComment[]; legacyAnonymousComments: string[]; isOwn: boolean; liked: boolean; saved: boolean; myCommentIndexes: number[] };
 export type LocalProfile = ProfileUser & { country: string };
