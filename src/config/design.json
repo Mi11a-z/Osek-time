@@ -149,7 +149,7 @@
     "quoteColumnsAt480": "39px minmax(0, 1fr)",
     "quoteGapAt480": "6px",
     "compactPaddingAt480": "16px 15px 10px",
-    "profilePadding": "24px 28px",
+    "profilePadding": "27px 31px",
     "profileRadius": "18px",
     "detailPadding": "28px 32px",
     "detailRadius": "20px",
