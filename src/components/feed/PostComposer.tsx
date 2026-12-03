@@ -4,8 +4,10 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import Image from "next/image";
 import { Icon } from "../ui/Icon";
 import { readPostImage } from "../../data/read-post-image";
-import { publishSharedPost, useLocalData } from "../../data/local-store";
+import { getLocalSnapshot, publishSharedPost, useLocalData } from "../../data/local-store";
+import { useRouter } from "next/navigation";
 import { useModeration } from "../../moderation";
+import { readDraft, writeDraft, type PostDraft } from "../../data/post-drafts";
 
 const composerClass = "grid gap-4 p-5 max-[480px]:p-4";
 const toolClass = "cursor-pointer rounded-[var(--radii-pill)] border border-line bg-transparent px-4 py-2 text-sm font-semibold hover:border-coral";
@@ -69,27 +71,86 @@ export function PostComposer({ city, onPublished, variant = "feed" }: PostCompos
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
   const [publishFailed, setPublishFailed] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [draftCity, setDraftCity] = useState("");
+  const [draftOwner, setDraftOwner] = useState("");
+  const [draftLoading, setDraftLoading] = useState(false);
+  const [draftError, setDraftError] = useState("");
+  const [draftSaved, setDraftSaved] = useState(false);
+  const draftRevision = useRef<string | null>(null);
+  const draftQueue = useRef<Promise<void>>(Promise.resolve());
+  const draftFailed = useRef(false);
+  const router = useRouter();
   const { ready, profile, error } = useLocalData();
   const { ready: moderationReady, blocked } = useModeration();
   const isBlocked = blocked.includes(profile.username) || blocked.includes(profile.name);
   const hasPoll = pollQuestion.trim() && pollOptions.filter((option) => option.trim()).length >= 2;
   const pollStarted = Boolean(pollQuestion.trim() || pollOptions.some((option) => option.trim()));
   const pollComplete = !pollStarted || Boolean(hasPoll);
-  const canPublish = !readingImage && !publishing && ready && moderationReady && !isBlocked && pollComplete && (postText.trim().length > 0 || Boolean(image) || Boolean(hasPoll)) && postText.length <= 5000;
+  const canPublish = !readingImage && !publishing && ready && moderationReady && draftOwner === profile.username.toLowerCase() && !isBlocked && pollComplete && (postText.trim().length > 0 || Boolean(image) || Boolean(hasPoll)) && postText.length <= 5000;
+
+  async function openComposer() {
+    if (!profile.username) { router.push("/profile"); return; }
+    if (draftLoading) return;
+    setDraftLoading(true);
+    imageRequest.current++;
+    const owner = profile.username.toLowerCase();
+    try {
+      await draftQueue.current;
+      const stored = await readDraft(owner);
+      if (getLocalSnapshot().profile.username.toLowerCase() !== owner) return;
+      const draft = stored?.draft;
+      draftRevision.current = stored?.revision ?? null;
+      draftFailed.current = false;
+      setDraftError(""); setDraftSaved(Boolean(draft)); setDraftOwner(owner);
+      setPostText(draft?.text ?? ""); setImage(draft?.image);
+      setIsAnonymous(draft?.isAnonymous ?? !inProfile);
+      setPollOpen(draft?.pollOpen ?? false); setPollQuestion(draft?.pollQuestion ?? "");
+      setPollOptions(draft?.pollOptions ?? ["", ""]); setPollDuration(draft?.pollDuration ?? 24);
+      setPollMultiple(draft?.pollMultiple ?? false); setPollSettingsOpen(draft?.pollSettingsOpen ?? false);
+      setDraftCity(draft?.city || city || profile.city);
+      setImageError(""); setPublishFailed(false); setOpen(true);
+    } catch {
+      if (getLocalSnapshot().profile.username.toLowerCase() !== owner) return;
+      // Keep the editor usable, but never overwrite an unreadable draft.
+      draftFailed.current = true;
+      setDraftError("Не удалось открыть хранилище черновиков. Черновик не будет сохранён в этом браузере.");
+      setPostText(""); setImage(undefined); setIsAnonymous(!inProfile);
+      setPollOpen(false); setPollQuestion(""); setPollOptions(["", ""]); setPollDuration(24); setPollMultiple(false); setPollSettingsOpen(false); setDraftSaved(false);
+      setDraftOwner(owner); setDraftCity(city || profile.city); setOpen(true);
+    } finally { setDraftLoading(false); }
+  }
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || publishing || !draftOwner || draftOwner !== profile.username.toLowerCase() || draftFailed.current) return;
+    const draft: PostDraft = { text: postText, image, isAnonymous, pollOpen, pollQuestion, pollOptions, pollDuration, pollMultiple, pollSettingsOpen, city: draftCity };
+    if (!draftRevision.current && !draft.text && !draft.image && !draft.pollOpen) return;
+    draftQueue.current = draftQueue.current.then(async () => {
+      if (draftFailed.current) return;
+      try {
+        draftRevision.current = await writeDraft(draftOwner, draftRevision.current, draft);
+        setDraftSaved(true);
+      } catch (cause) {
+        draftFailed.current = true;
+        setDraftSaved(false);
+        setDraftError(cause instanceof Error && cause.message.includes("другой вкладке") ? cause.message : "Не удалось сохранить черновик. Проверьте свободное место в браузере; текст остаётся в форме.");
+      }
+    });
+  }, [open, publishing, draftOwner, profile.username, postText, image, isAnonymous, pollOpen, pollQuestion, pollOptions, pollDuration, pollMultiple, pollSettingsOpen, draftCity]);
+
+  useEffect(() => {
+    if (!open || draftOwner !== profile.username.toLowerCase()) return;
     const modal = dialog.current;
     modal?.showModal();
     textAreaRef.current?.focus();
     return () => modal?.close();
-  }, [open]);
+  }, [open, draftOwner, profile.username]);
 
   async function handleImage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
     const request = ++imageRequest.current;
+    const owner = draftOwner;
     setReadingImage(false);
     setImageError("");
     if (!file.type.startsWith("image/")) { setImageError("Выберите файл изображения."); return; }
@@ -97,7 +158,7 @@ export function PostComposer({ city, onPublished, variant = "feed" }: PostCompos
     setReadingImage(true);
     try {
       const photo = await readPostImage(file, inProfile);
-      if (request === imageRequest.current) setImage(photo);
+      if (request === imageRequest.current && getLocalSnapshot().profile.username.toLowerCase() === owner) setImage(photo);
     } catch {
       if (request === imageRequest.current) setImageError("Не удалось загрузить изображение.");
     } finally {
@@ -107,11 +168,16 @@ export function PostComposer({ city, onPublished, variant = "feed" }: PostCompos
 
   async function handlePublish() {
     if (!canPublish) return;
-    const poll = hasPoll ? { question: pollQuestion.trim(), options: pollOptions.map((option) => option.trim()).filter(Boolean), durationHours: pollDuration, multiple: pollMultiple } : undefined;
     setPublishing(true);
-    const published = await publishSharedPost({ text: postText.trim(), image, poll, isAnonymous, city: city ?? profile.city });
-    setPublishing(false);
-    if (!published) { setPublishFailed(true); return; }
+    await draftQueue.current;
+    const poll = hasPoll ? { question: pollQuestion.trim(), options: pollOptions.map((option) => option.trim()).filter(Boolean), durationHours: pollDuration, multiple: pollMultiple } : undefined;
+    const published = await publishSharedPost({ text: postText.trim(), image, poll, isAnonymous, city: draftCity });
+    if (!published) { setPublishing(false); setPublishFailed(true); return; }
+    if (!draftFailed.current && draftRevision.current) {
+      try { await writeDraft(draftOwner, draftRevision.current, null); draftRevision.current = null; }
+      catch { setDraftError("Публикация создана, но черновик не удалось удалить. При следующем открытии проверьте его содержимое."); }
+    }
+    if (draftFailed.current) setDraftError("Публикация создана, но сохранённый черновик мог остаться в браузере. Проверьте его при следующем открытии.");
     setPublishFailed(false);
     setPostText("");
     setIsAnonymous(!inProfile);
@@ -119,20 +185,22 @@ export function PostComposer({ city, onPublished, variant = "feed" }: PostCompos
     setImage(undefined);
     setPollQuestion(""); setPollOptions(["", ""]); setPollDuration(24); setPollMultiple(false); setPollSettingsOpen(false); setPollOpen(false);
     setOpen(false);
+    setPublishing(false);
     onPublished?.();
   }
 
   return (
     <>
-    {inProfile ? <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="rounded-full bg-coral px-4 py-2 font-semibold text-on-coral hover:bg-coral-deep">+ Пост</button> :
-    <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="mb-4 flex w-full items-center gap-4 rounded-[var(--radii-post)] border border-line bg-surface px-5 py-4 text-left text-muted shadow-sm hover:border-coral focus-visible:outline-2 focus-visible:outline-coral">
+    {!open && draftError && <p role="alert" className="mb-2 text-sm text-coral-deep">{draftError}</p>}
+    {inProfile ? <button type="button" aria-haspopup="dialog" disabled={draftLoading} onClick={() => void openComposer()} className="rounded-full bg-coral px-4 py-2 font-semibold text-on-coral hover:bg-coral-deep">+ Пост</button> :
+    <button type="button" aria-haspopup="dialog" disabled={draftLoading} onClick={() => void openComposer()} className="mb-4 flex w-full items-center gap-4 rounded-[var(--radii-post)] border border-line bg-surface px-5 py-4 text-left text-muted shadow-sm hover:border-coral focus-visible:outline-2 focus-visible:outline-coral">
       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-peach text-ink"><Icon name="pencil" className="size-5" /></span>
       <span className="flex-1">Что нового?</span><span className="rounded-[var(--radii-pill)] bg-coral px-5 py-2 font-bold text-on-coral">Создать пост</span>
     </button>}
-    {open && <dialog ref={dialog} aria-labelledby="composer-title"
-      onCancel={(event) => { event.preventDefault(); if (imagePreviewOpen) setImagePreviewOpen(false); else setOpen(false); }}
+    {open && draftOwner === profile.username.toLowerCase() && <dialog ref={dialog} aria-labelledby="composer-title"
+      onCancel={(event) => { event.preventDefault(); if (publishing || readingImage) return; if (imagePreviewOpen) setImagePreviewOpen(false); else setOpen(false); }}
       onClick={(event) => {
-        if (event.target !== event.currentTarget) return;
+        if (publishing || readingImage || event.target !== event.currentTarget) return;
         const box = event.currentTarget.getBoundingClientRect();
         if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) setOpen(false);
       }}
@@ -141,10 +209,12 @@ export function PostComposer({ city, onPublished, variant = "feed" }: PostCompos
         <header className="flex items-center justify-between border-b border-line px-5 py-4">
           <span className="w-9" />
           <h2 id="composer-title" className="m-0 font-bold">Новая публикация</h2>
-          <button type="button" aria-label="Закрыть окно" onClick={() => setOpen(false)} className="grid size-9 place-items-center rounded-full border-0 bg-transparent text-2xl leading-none text-muted hover:bg-peach hover:text-ink">×</button>
+          <button type="button" aria-label="Закрыть окно" disabled={publishing || readingImage} onClick={() => setOpen(false)} className="grid size-9 place-items-center rounded-full border-0 bg-transparent text-2xl leading-none text-muted hover:bg-peach hover:text-ink disabled:opacity-50">×</button>
         </header>
-    <section className={composerClass} aria-label="Новая публикация">
+    <section className={composerClass} aria-label="Новая публикация" inert={publishing || draftOwner !== profile.username.toLowerCase()}>
       <p aria-live="polite" className="m-0 text-sm font-semibold">{isAnonymous ? "Аноним" : `От @${profile.username}`}</p>
+      <p className="m-0 text-xs text-muted">{draftSaved ? "Черновик сохранён в этом браузере" : "Черновик сохраняется в этом браузере"} · Город: {draftCity}</p>
+      {draftError && <p role="alert" className="m-0 text-sm text-coral-deep">{draftError}</p>}
       <label className="relative block min-w-0">
         <Icon name="pencil" className={pencilClass} />
         <textarea
