@@ -8,11 +8,11 @@ export async function GET(request: Request) {
     if (!actor || actor.role !== 'ADMIN') return NextResponse.json({ error: 'Доступ запрещён.' }, { status: 403 });    const prisma = getPrisma();
     const now = new Date();
     const startDate = new Date(now);
-    startDate.setDate(startDate.getDate() - 6);
+    startDate.setDate(startDate.getDate() - 364);
     startDate.setHours(0, 0, 0, 0);
     const dates: { date: string; start: Date; end: Date }[] = [];
 
-    for (let offset = 0; offset < 7; offset += 1) {
+    for (let offset = 0; offset < 365; offset += 1) {
       const start = new Date(startDate);
       start.setDate(startDate.getDate() + offset);
       const end = new Date(start);
@@ -39,6 +39,22 @@ export async function GET(request: Request) {
         .reduce((sum, item) => sum + Array.from(`${item.question ?? ''} ${item.content}`.matchAll(/#[\p{L}\p{N}_]+/gu)).length, 0),
     }));
 
+    const hourStarts = Array.from({ length: 24 }, (_, hour) => {
+      const start = new Date(now);
+      start.setHours(hour, 0, 0, 0);
+      const end = new Date(start);
+      end.setHours(end.getHours() + 1);
+      return { date: `${String(hour).padStart(2, '0')}:00`, start, end };
+    });
+    const hourly = hourStarts.map(({ date, start, end }) => ({
+      date,
+      users: users.filter((item) => item.createdAt >= start && item.createdAt < end).length,
+      posts: posts.filter((item) => item.createdAt >= start && item.createdAt < end).length,
+      reports: reports.filter((item) => item.createdAt >= start && item.createdAt < end).length,
+      hashtags: posts.filter((item) => item.createdAt >= start && item.createdAt < end)
+        .reduce((sum, item) => sum + Array.from(`${item.question ?? ''} ${item.content}`.matchAll(/#[\p{L}\p{N}_]+/gu)).length, 0),
+    }));
+
     const periodStart = (days: number) => {
       const date = new Date(now);
       date.setDate(date.getDate() - days + 1);
@@ -49,6 +65,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       daily,
+      hourly,
       users: { total: totalUsers, today: countSince(users, 1), week: countSince(users, 7), month: await prisma.user.count({ where: { createdAt: { gte: periodStart(30) } } }) },
       posts: { total: totalPosts, today: countSince(posts, 1), week: countSince(posts, 7), month: await prisma.post.count({ where: { createdAt: { gte: periodStart(30) }, isHidden: false } }) },
       reports: { total: totalReports, today: countSince(reports, 1), week: countSince(reports, 7), month: await prisma.report.count({ where: { createdAt: { gte: periodStart(30) } } }) },
