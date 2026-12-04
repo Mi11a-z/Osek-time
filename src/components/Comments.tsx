@@ -239,8 +239,8 @@ export function Comments({ postId, comments, onAdd, onDelete, onEdit, variant, e
               <button type="button" onClick={() => { setOpenMenuId(null); void shareComment(comment.id); }} className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-peach">Поделиться</button>
               {comment.username && comment.username.toLowerCase() === profile.username.toLowerCase() && <>
                 <button type="button" onClick={() => { setOpenMenuId(null); setEditDraft(comment.text); setEditingId(comment.id); }} className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-peach">Редактировать</button>
-                <button type="button" onClick={() => { setOpenMenuId(null); void deleteComment(index); }} className="block w-full rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50">Удалить</button>
               </>}
+              {(moderation.role === "admin" || comment.username?.toLowerCase() === profile.username.toLowerCase()) && <button type="button" onClick={() => { setOpenMenuId(null); void deleteComment(index); }} className="block w-full rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50">Удалить</button>}
             </div>
           </details>}
         </li>

@@ -106,7 +106,7 @@ export async function DELETE(request: Request, { params }: RouteContext) {
     const prisma = getPrisma();
     const comment = await prisma.comment.findUnique({ where: { id: body.commentId } });
     if (!comment || comment.postId !== postId) return apiJson(request, { error: "Комментарий не найден." }, 404);
-    if (comment.authorId !== user.id) return apiJson(request, { error: "Удалить можно только свой комментарий." }, 403);
+    if (comment.authorId !== user.id && user.role !== "ADMIN") return apiJson(request, { error: "Удалить комментарий может только его автор или администратор." }, 403);
     await prisma.comment.delete({ where: { id: comment.id } });
     return apiJson(request, { deleted: true });
   } catch (error) {
