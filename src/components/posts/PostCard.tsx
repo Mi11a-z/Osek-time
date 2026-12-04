@@ -82,6 +82,7 @@ export function PostCard({ post, variant, onHashtagClick, onCityClick }: PostCar
         city={post.city}
         onCityClick={onCityClick}
         minutes={post.minutes}
+        createdAt={post.createdAt}
         variant={featured ? "featured" : "compact"}
         menu={
           <PostMenu

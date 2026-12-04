@@ -66,7 +66,7 @@ export function PostDetail({ postId }: { postId: number }) {
           )}
           <div>
             <PostAuthorLabel author={post.author} named={post.named} username={post.authorUsername} href={authorHref} className="block [font-weight:var(--font-weights-heavy)] [font-size:var(--font-sizes-title-small)]" />
-            <span className="block text-muted [font-size:var(--font-sizes-meta)]"><CityLink city={post.city} /> · {formatTime(post.minutes)}</span>
+            <span className="block text-muted [font-size:var(--font-sizes-meta)]"><CityLink city={post.city} /> · <time dateTime={post.createdAt ? new Date(post.createdAt).toISOString() : undefined} title={post.createdAt ? `${new Date(post.createdAt).toLocaleString("ru-RU", { dateStyle: "long", timeStyle: "short", timeZone: "UTC" })} UTC` : undefined}>{formatTime(post.minutes)}</time></span>
           </div>
           <PostMenu variant="header" shareUrl={`/post/${post.id}`} onReport={() => setReporting(true)} onDelete={post.isOwn ? () => deleteSharedPost(post.id) : role === "admin" ? () => void runAdminAction("hide-post", { postId: post.id }, () => removePost(post.id, { authorId, author: post.author, postText: post.text })) : undefined} deleteLabel={post.isOwn ? "Удалить публикацию" : "Удалить пост (админ)"} onBlockAuthor={role === "admin" && authorUsername ? () => void runAdminAction("block-user", { username: authorUsername }, () => blockUser(authorId ?? authorUsername, post.author)) : undefined} />
         </header>

@@ -186,7 +186,7 @@ export function Comments({ postId, comments, onAdd, onDelete, onEdit, variant, e
       <p className="mb-2 text-muted [font-size:var(--font-sizes-meta)]">
         {canComment ? isAnonymous ? "Комментарий будет опубликован анонимно." : <>Комментарий от <strong>@{profile.username}</strong></> : <>Чтобы написать комментарий, <a href="/profile" className="underline">войдите или зарегистрируйтесь</a>.</>}
       </p>
-      {replyId && <div className="mb-2 flex items-center justify-between gap-3 rounded-lg bg-peach px-3 py-2 text-sm"><span>Ответ {replyTarget ? (replyTarget.isAnonymous ? "анониму" : `@${replyTarget.username}`) : "на удалённый комментарий"}</span><button type="button" onClick={() => setReplyId(null)} aria-label="Отменить ответ" className="text-muted">✕</button></div>}
+      {replyId && <div className="mb-2 flex items-start justify-between gap-3 rounded-lg bg-peach px-3 py-2 text-sm"><span className="min-w-0"><span className="block font-semibold">Ответ на комментарий {replyTarget ? (replyTarget.isAnonymous ? "анонима" : `@${replyTarget.username}`) : "(уже удалён)"}</span>{replyTarget && <span className="block truncate text-muted">«{replyTarget.text}»</span>}</span><button type="button" onClick={() => setReplyId(null)} aria-label="Отменить ответ" className="shrink-0 text-muted">✕</button></div>}
       <form onSubmit={handleSubmit} className={classes.form}>
         <input
           ref={inputRef}
@@ -210,7 +210,7 @@ export function Comments({ postId, comments, onAdd, onDelete, onEdit, variant, e
     <ul className={classes.list}>
       {comments.map((comment, index) => (
         <li id={isDetail ? `comment-${comment.id}` : undefined} key={comment.id} ref={(element) => { if (element) itemRefs.current.set(comment.id, element); else itemRefs.current.delete(comment.id); }} className={`${classes.item} relative scroll-mt-24 transition-colors motion-reduce:transition-none ${highlighted === comment.id ? "!bg-peach ring-2 ring-coral" : ""}`}>
-          {comment.parentId && <button type="button" onClick={() => focusComment(comment.parentId!)} className="mb-2 block w-full truncate border-l-2 border-coral pl-2 text-left text-xs text-muted hover:text-coral-deep">↳ Ответ {(() => { const parent = comments.find((entry) => entry.id === comment.parentId); return parent ? `${parent.isAnonymous ? "анониму" : `@${parent.username}`}: ${parent.text}` : "на комментарий"; })()}</button>}
+          {comment.parentId && <button type="button" onClick={() => focusComment(comment.parentId!)} className="mb-2 block w-full truncate border-l-2 border-coral pl-2 text-left text-xs text-muted hover:text-coral-deep">↳ Ответ на комментарий {(() => { const parent = comments.find((entry) => entry.id === comment.parentId); return parent ? `${parent.isAnonymous ? "анонима" : `@${parent.username}`}: «${parent.text}»` : "(уже удалён)"; })()}</button>}
           {profileHref(comment) ? (
             <Link href={profileHref(comment)!} aria-label={`Открыть профиль @${comment.username}`} className="shrink-0 rounded-full focus-visible:[outline:var(--borders-focus)_solid_var(--coral)]">
               <AuthorAvatar author={comment.username} src={comment.avatar} className="size-8 rounded-full object-cover" />
@@ -231,7 +231,7 @@ export function Comments({ postId, comments, onAdd, onDelete, onEdit, variant, e
               <button type="button" disabled={!editDraft.trim() || savingEdit} onClick={() => void saveCommentEdit(comment.id)} className="rounded-lg bg-coral px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">{savingEdit ? "Сохранение…" : "Сохранить"}</button>
             </div>
           </div> : <span className={`${classes.text} min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere]`}>{renderTextWithHashtags(comment.text)}</span>}
-          {comment.createdAt && Number.isFinite(comment.createdAt) && Math.abs(comment.createdAt) <= 8640000000000000 && <time dateTime={new Date(comment.createdAt).toISOString()} className="shrink-0 text-xs text-muted">{relativeTime(comment.createdAt)}</time>}
+          {comment.createdAt && Number.isFinite(comment.createdAt) && Math.abs(comment.createdAt) <= 8640000000000000 && <time dateTime={new Date(comment.createdAt).toISOString()} title={`${new Date(comment.createdAt).toLocaleString("ru-RU", { dateStyle: "long", timeStyle: "short", timeZone: "UTC" })} UTC`} className="shrink-0 text-xs text-muted">{relativeTime(comment.createdAt)}</time>}
           <button type="button" disabled={!canComment} onClick={() => { setReplyId(comment.id); inputRef.current?.focus(); }} className="ml-2 text-xs text-muted hover:text-coral-deep disabled:opacity-50">Ответить</button>
           {editingId !== comment.id && <details open={openMenuId === comment.id} data-comment-menu className="relative ml-auto shrink-0 self-start">
             <summary aria-label="Действия с комментарием" onClick={(event) => { event.preventDefault(); setOpenMenuId((current) => current === comment.id ? null : comment.id); }} className="grid size-8 cursor-pointer list-none place-items-center rounded-full text-lg leading-none text-muted marker:hidden [&::-webkit-details-marker]:hidden hover:bg-peach hover:text-ink focus-visible:outline-2 focus-visible:outline-coral">⋯</summary>

@@ -17,12 +17,13 @@ type PostAuthorProps = {
   username?: string;
   city: string;
   minutes: number;
+  createdAt?: number;
   variant?: "featured" | "compact";
   menu?: ReactNode;
   onCityClick?: (city: string) => void;
 };
 
-export function PostAuthor({ author, avatar, named, isOwn = false, username, city, minutes, variant = "compact", menu, onCityClick }: PostAuthorProps) {
+export function PostAuthor({ author, avatar, named, isOwn = false, username, city, minutes, createdAt, variant = "compact", menu, onCityClick }: PostAuthorProps) {
   const featured = variant === "featured";
   const avatarSize = featured
     ? "[width:var(--avatars-featured-size)] [height:var(--avatars-featured-size)] max-[1000px]:[width:var(--avatars-featured-size-at1000)] max-[1000px]:[height:var(--avatars-featured-size-at1000)] max-[480px]:[width:var(--avatars-featured-size-at480)] max-[480px]:[height:var(--avatars-featured-size-at480)]"
@@ -57,7 +58,7 @@ export function PostAuthor({ author, avatar, named, isOwn = false, username, cit
               {city}
             </button>
           ) : <CityLink city={city} />}
-          <span aria-hidden="true"> · </span>{formatTime(minutes)}
+          <span aria-hidden="true"> · </span><time dateTime={createdAt ? new Date(createdAt).toISOString() : undefined} title={createdAt ? `${new Date(createdAt).toLocaleString("ru-RU", { dateStyle: "long", timeStyle: "short", timeZone: "UTC" })} UTC` : undefined}>{formatTime(minutes)}</time>
         </span>
       </div>
       {menu ? (

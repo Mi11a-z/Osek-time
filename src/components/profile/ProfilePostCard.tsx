@@ -61,7 +61,7 @@ export function ProfilePostCard({
         <ProfileAvatar avatar={post.named ? post.avatar ?? null : null} name={post.author} variant="post" />
         <div>
           <PostAuthorLabel author={post.author} named={post.named} username={post.authorUsername} className="block [font-size:var(--font-sizes-body-large)] [font-weight:var(--font-weights-heavy)]" />
-          <span className="block text-muted [font-size:var(--font-sizes-meta)]"><CityLink city={post.city} /> · {formatTime(post.minutes)}</span>
+          <span className="block text-muted [font-size:var(--font-sizes-meta)]"><CityLink city={post.city} /> · <time dateTime={post.createdAt ? new Date(post.createdAt).toISOString() : undefined} title={post.createdAt ? `${new Date(post.createdAt).toLocaleString("ru-RU", { dateStyle: "long", timeStyle: "short", timeZone: "UTC" })} UTC` : undefined}>{formatTime(post.minutes)}</time></span>
         </div>
       </header>
       {editing ? (
