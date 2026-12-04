@@ -11,6 +11,7 @@ import { readDraft, writeDraft, type PostDraft } from "../../data/post-drafts";
 
 const composerClass = "grid gap-4 p-5 max-[480px]:p-4";
 const toolClass = "cursor-pointer rounded-[var(--radii-pill)] border border-line bg-transparent px-4 py-2 text-sm font-semibold hover:border-coral";
+const kazakhstanCities = ["Астана", "Алматы", "Шымкент", "Караганда", "Актобе", "Тараз", "Павлодар", "Усть-Каменогорск", "Семей", "Атырау", "Костанай", "Кызылорда", "Уральск", "Петропавловск", "Актау", "Темиртау", "Туркестан", "Кокшетау", "Талдыкорган", "Экибастуз", "Рудный", "Жезказган", "Жанаозен", "Балхаш", "Сатпаев"];
 
 const pencilClass = `pointer-events-none absolute top-[25px] left-6 size-[33px]
   max-[1240px]:left-[19px] max-[1240px]:w-7 max-[1000px]:top-[23px]
@@ -213,7 +214,7 @@ export function PostComposer({ city, onPublished, variant = "feed" }: PostCompos
         </header>
     <section className={composerClass} aria-label="Новая публикация" inert={publishing || draftOwner !== profile.username.toLowerCase()}>
       <p aria-live="polite" className="m-0 text-sm font-semibold">{isAnonymous ? "Аноним" : `От @${profile.username}`}</p>
-      <p className="m-0 text-xs text-muted">{draftSaved ? "Черновик сохранён в этом браузере" : "Черновик сохраняется в этом браузере"} · Город: {draftCity}</p>
+      <p className="m-0 text-xs text-muted">{draftSaved ? "Черновик сохранён в этом браузере" : "Черновик сохраняется в этом браузере"}</p>
       {draftError && <p role="alert" className="m-0 text-sm text-coral-deep">{draftError}</p>}
       <label className="relative block min-w-0">
         <Icon name="pencil" className={pencilClass} />
@@ -238,6 +239,19 @@ export function PostComposer({ city, onPublished, variant = "feed" }: PostCompos
           textAreaRef.current?.focus();
         }}># Хэштег</button>
         {!pollOpen && <button type="button" onClick={() => setPollOpen(true)} className={toolClass}>Опрос</button>}
+        <label className="flex min-w-48 flex-1 items-center gap-2 rounded-full border border-line px-4 py-2 text-sm focus-within:border-coral">
+          <span className="shrink-0 font-semibold">Город</span>
+          <input
+            list="kazakhstan-city-options"
+            value={draftCity}
+            onChange={(event) => setDraftCity(event.target.value.slice(0, 100))}
+            maxLength={100}
+            placeholder="Выберите или введите"
+            aria-label="Город публикации"
+            className="min-w-0 flex-1 border-0 bg-transparent outline-none placeholder:text-muted"
+          />
+          <datalist id="kazakhstan-city-options">{kazakhstanCities.map((cityName) => <option key={cityName} value={cityName} />)}</datalist>
+        </label>
         {!inProfile && <span className="text-xs text-muted">До 4 МБ</span>}
       </div>
       {readingImage && <p role="status" className="text-sm text-muted">Читаем фото…</p>}
