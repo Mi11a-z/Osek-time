@@ -15,7 +15,7 @@ import { ProfileAvatar } from "./ProfileAvatar";
 import { PostAuthorLabel } from "../posts/PostAuthorLabel";
 import type { MyPost } from "./types";
 import type { LocalComment } from "../../data/local-store";
-import { setLocalPinned } from "../../data/local-store";
+import { editSharedComment, setLocalPinned } from "../../data/local-store";
 
 type ProfilePostCardProps = {
   post: MyPost;
@@ -24,7 +24,7 @@ type ProfilePostCardProps = {
   onDelete: (id: number) => boolean;
   onEdit: (id: number, text: string) => boolean;
   onAddComment: (id: number, text: string, isAnonymous: boolean, parentId?: string) => Promise<boolean>;
-  onDeleteComment: (id: number, index: number, expectedComments: readonly LocalComment[]) => boolean;
+  onDeleteComment: (id: number, index: number, expectedComments: readonly LocalComment[]) => boolean | Promise<boolean>;
 };
 
 
@@ -114,6 +114,7 @@ export function ProfilePostCard({
           comments={post.comments}
           onAdd={(text, isAnonymous, parentId) => onAddComment(post.id, text, isAnonymous, parentId)}
           onDelete={(index) => onDeleteComment(post.id, index, post.comments)}
+          onEdit={(commentId, text) => editSharedComment(post.id, commentId, text)}
           variant="feed"
         />
       </div>

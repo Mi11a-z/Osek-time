@@ -5,12 +5,14 @@ import Link from "next/link";
 import { useLocalData, type LocalComment } from "../data/local-store";
 import { useModeration } from "../moderation";
 import { AuthorAvatar } from "./posts/AuthorAvatar";
+import { renderTextWithHashtags } from "../hashtag";
 
 type CommentsProps = {
   postId: number;
   comments: LocalComment[];
   onAdd: (text: string, isAnonymous: boolean, parentId?: string) => boolean | void | Promise<boolean | void>;
-  onDelete: (index: number) => void;
+  onDelete: (index: number) => boolean | void | Promise<boolean | void>;
+  onEdit: (commentId: string, text: string) => boolean | void | Promise<boolean | void>;
   variant: "feed" | "detail";
   error?: string | null;
 };
@@ -22,7 +24,7 @@ const styles = {
     input: "min-w-0 flex-1 [padding:var(--comments-input-padding)] [border-radius:var(--radii-button)] [border:var(--borders-thin)_solid_var(--line)] bg-surface text-ink [font-size:var(--font-sizes-label)]",
     submit: "cursor-pointer bg-coral text-on-coral [padding:var(--comments-button-padding)] [border-radius:var(--radii-button)] [font-weight:var(--font-weights-bold)] [font-size:var(--font-sizes-label)]",
     list: "m-0 flex list-none flex-col overflow-y-auto p-0 [gap:var(--comments-list-gap)] [max-height:var(--comments-list-max-height)]",
-    item: "flex items-center gap-2 [overflow-wrap:anywhere] [background:var(--colors-comment-surface)] [padding:var(--comments-item-padding)] [border-radius:var(--radii-small)] [font-size:var(--font-sizes-label)]",
+    item: "flex min-w-0 flex-wrap items-center gap-2 [overflow-wrap:anywhere] [background:var(--colors-comment-surface)] [padding:var(--comments-item-padding)] [border-radius:var(--radii-small)] [font-size:var(--font-sizes-label)]",
     author: "mr-2 [font-weight:var(--font-weights-bold)]",
     text: "",
     remove: "cursor-pointer border-0 bg-transparent px-[6px] py-[2px] text-muted [font-size:var(--font-sizes-meta)]",
@@ -42,7 +44,7 @@ const styles = {
   },
 };
 
-export function Comments({ postId, comments, onAdd, onDelete, variant, error }: CommentsProps) {
+export function Comments({ postId, comments, onAdd, onDelete, onEdit, variant, error }: CommentsProps) {
   const [input, setInput] = useState("");
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [replyId, setReplyId] = useState<string | null>(null);
@@ -50,6 +52,10 @@ export function Comments({ postId, comments, onAdd, onDelete, variant, error }: 
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const [copyMessage, setCopyMessage] = useState("");
   const [fallbackLink, setFallbackLink] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [actionError, setActionError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const itemRefs = useRef(new Map<string, HTMLLIElement>());
   const { profile, ready } = useLocalData();
@@ -121,6 +127,22 @@ export function Comments({ postId, comments, onAdd, onDelete, variant, error }: 
     } finally { setSending(false); }
   }
 
+  async function saveCommentEdit(commentId: string) {
+    if (!editDraft.trim() || savingEdit) return;
+    setSavingEdit(true);
+    setActionError("");
+    try {
+      if (await onEdit(commentId, editDraft.trim()) !== false) setEditingId(null);
+      else setActionError("Не удалось сохранить комментарий. Попробуйте ещё раз.");
+    } finally { setSavingEdit(false); }
+  }
+
+  async function deleteComment(index: number) {
+    if (!window.confirm("Удалить этот комментарий?")) return;
+    setActionError("");
+    if (await onDelete(index) === false) setActionError("Не удалось удалить комментарий. Попробуйте ещё раз.");
+  }
+
   const form = (
     <div>
       <button
@@ -163,7 +185,7 @@ export function Comments({ postId, comments, onAdd, onDelete, variant, error }: 
   ) : (
     <ul className={classes.list}>
       {comments.map((comment, index) => (
-        <li id={isDetail ? `comment-${comment.id}` : undefined} key={comment.id} ref={(element) => { if (element) itemRefs.current.set(comment.id, element); else itemRefs.current.delete(comment.id); }} className={`${classes.item} scroll-mt-24 transition-colors motion-reduce:transition-none ${highlighted === comment.id ? "!bg-peach ring-2 ring-coral" : ""}`}>
+        <li id={isDetail ? `comment-${comment.id}` : undefined} key={comment.id} ref={(element) => { if (element) itemRefs.current.set(comment.id, element); else itemRefs.current.delete(comment.id); }} className={`${classes.item} relative scroll-mt-24 transition-colors motion-reduce:transition-none ${highlighted === comment.id ? "!bg-peach ring-2 ring-coral" : ""}`}>
           {comment.parentId && <button type="button" onClick={() => focusComment(comment.parentId!)} className="mb-2 block w-full truncate border-l-2 border-coral pl-2 text-left text-xs text-muted hover:text-coral-deep">↳ Ответ {(() => { const parent = comments.find((entry) => entry.id === comment.parentId); return parent ? `${parent.isAnonymous ? "анониму" : `@${parent.username}`}: ${parent.text}` : "на комментарий"; })()}</button>}
           {profileHref(comment) ? (
             <Link href={profileHref(comment)!} aria-label={`Открыть профиль @${comment.username}`} className="shrink-0 rounded-full focus-visible:[outline:var(--borders-focus)_solid_var(--coral)]">
@@ -178,13 +200,23 @@ export function Comments({ postId, comments, onAdd, onDelete, variant, error }: 
                 : <span className="block text-muted [font-size:var(--font-sizes-meta)] [font-weight:var(--font-weights-medium)]">@{comment.username}</span>)}
             </> : profileHref(comment) ? <Link href={profileHref(comment)!} className="text-inherit no-underline hover:text-coral-deep">@{comment.username}:</Link> : <>@{comment.username}:</>}
           </span>
-          <span className={classes.text}>{comment.text}</span>
+          {editingId === comment.id ? <div className="min-w-0 flex-1 basis-full sm:basis-auto">
+            <textarea autoFocus rows={2} maxLength={2000} value={editDraft} onChange={(event) => setEditDraft(event.target.value)} aria-label="Изменить комментарий" className="w-full resize-y rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-coral focus:outline-none" />
+            <div className="mt-2 flex justify-end gap-2">
+              <button type="button" onClick={() => setEditingId(null)} className="rounded-lg border border-line px-3 py-1.5 text-xs text-muted">Отмена</button>
+              <button type="button" disabled={!editDraft.trim() || savingEdit} onClick={() => void saveCommentEdit(comment.id)} className="rounded-lg bg-coral px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">{savingEdit ? "Сохранение…" : "Сохранить"}</button>
+            </div>
+          </div> : <span className={`${classes.text} min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere]`}>{renderTextWithHashtags(comment.text)}</span>}
           {comment.createdAt && Number.isFinite(comment.createdAt) && Math.abs(comment.createdAt) <= 8640000000000000 && <time dateTime={new Date(comment.createdAt).toISOString()} className="text-xs text-muted" title="Время указано по UTC">{new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(comment.createdAt))} UTC</time>}
           <button type="button" disabled={!canComment} onClick={() => { setReplyId(comment.id); inputRef.current?.focus(); }} className="ml-2 text-xs text-muted hover:text-coral-deep disabled:opacity-50">Ответить</button>
           <button type="button" onClick={() => void copyCommentLink(comment.id)} aria-label="Скопировать ссылку на комментарий" className="text-xs text-muted hover:text-coral-deep">Ссылка</button>
-          {comment.username && comment.username.toLowerCase() === profile.username.toLowerCase() && <button type="button" className={classes.remove} onClick={() => onDelete(index)} aria-label={`Удалить комментарий: ${comment.text}`}>
-            удалить
-          </button>}
+          {comment.username && comment.username.toLowerCase() === profile.username.toLowerCase() && editingId !== comment.id && <details className="relative ml-auto shrink-0 self-start">
+            <summary aria-label="Действия с комментарием" className="grid size-8 cursor-pointer list-none place-items-center rounded-full text-lg leading-none text-muted marker:hidden [&::-webkit-details-marker]:hidden hover:bg-peach hover:text-ink focus-visible:outline-2 focus-visible:outline-coral">⋯</summary>
+            <div className="absolute right-0 top-full z-20 mt-1 min-w-36 rounded-xl border border-line bg-surface p-1 shadow-lg">
+              <button type="button" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); setEditDraft(comment.text); setEditingId(comment.id); }} className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-peach">Редактировать</button>
+              <button type="button" onClick={() => void deleteComment(index)} className="block w-full rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50">Удалить</button>
+            </div>
+          </details>}
         </li>
       ))}
     </ul>
@@ -197,6 +229,7 @@ export function Comments({ postId, comments, onAdd, onDelete, variant, error }: 
       {copyMessage && <p role="status" className="m-0 text-xs text-muted">{copyMessage}</p>}
       {fallbackLink && <input aria-label="Ссылка на комментарий" readOnly value={fallbackLink} onFocus={(event) => event.currentTarget.select()} className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink" />}
       {error && <p role="alert" className="mt-2 text-sm text-coral-deep">{error}</p>}
+      {actionError && <p role="alert" className="mt-2 text-sm text-coral-deep">{actionError}</p>}
     </section>
   );
 }

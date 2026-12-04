@@ -28,7 +28,7 @@ const detailAvatarClass = "[width:var(--avatars-detail-size)] [height:var(--avat
 
 
 export function PostDetail({ postId }: { postId: number }) {
-  const { likes, isLiked, isSaved, comments, toggleLike, toggleSave, addComment, deleteComment } = usePostInteractions(postId);
+  const { likes, isLiked, isSaved, comments, toggleLike, toggleSave, addComment, deleteComment, editComment } = usePostInteractions(postId);
   const views = usePostViews(postId, true); // true = засчитать просмотр
   const { posts, profile, ready: localReady, error } = useLocalData();
   const post = posts.find((item) => item.id === postId);
@@ -105,7 +105,7 @@ export function PostDetail({ postId }: { postId: number }) {
 
       {reporting && <ReportDialog post={{ postId: post.id, postText: post.text, postAuthor: post.author, authorId }} onClose={() => setReporting(false)} />}
       <div id="post-comments">
-        <Comments postId={postId} variant="detail" comments={comments} onAdd={addComment} onDelete={deleteComment} error={error} />
+        <Comments postId={postId} variant="detail" comments={comments} onAdd={addComment} onDelete={deleteComment} onEdit={editComment} error={error} />
       </div>
     </main>
   );

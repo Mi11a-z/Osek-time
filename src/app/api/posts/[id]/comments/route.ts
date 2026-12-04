@@ -21,7 +21,7 @@ export async function GET(request: Request, { params }: RouteContext) {
       id: comment.id,
       parentId: comment.parentId ?? undefined,
       text: comment.content,
-      username: comment.isAnonymous ? "Аноним" : comment.author.username,
+      username: comment.author.username,
       isAnonymous: comment.isAnonymous,
       avatar: comment.isAnonymous ? undefined : comment.author.avatar ?? undefined,
       createdAt: comment.createdAt.getTime(),
@@ -63,13 +63,33 @@ export async function POST(request: Request, { params }: RouteContext) {
       id: comment.id,
       parentId: comment.parentId ?? undefined,
       text: comment.content,
-      username: comment.isAnonymous ? "Аноним" : comment.author.username,
+      username: comment.author.username,
       isAnonymous: comment.isAnonymous,
       avatar: comment.isAnonymous ? undefined : comment.author.avatar ?? undefined,
       createdAt: comment.createdAt.getTime(),
     }, 201);
   } catch (error) {
     return apiError(request, error, "Не удалось сохранить комментарий.");
+  }
+}
+
+export async function PATCH(request: Request, { params }: RouteContext) {
+  try {
+    const user = await requireUser(request);
+    const { id } = await params;
+    const postId = /^\d+$/.test(id) ? BigInt(id) : BigInt(0);
+    const body: unknown = await readJson(request, 12_100_000);
+    if (postId <= BigInt(0) || postId > BigInt(Number.MAX_SAFE_INTEGER) || !isRecord(body) || typeof body.commentId !== "string" || typeof body.text !== "string" || !body.text.trim() || body.text.trim().length > 2000) {
+      return apiJson(request, { error: "Введите комментарий длиной до 2000 символов." }, 400);
+    }
+    const prisma = getPrisma();
+    const comment = await prisma.comment.findUnique({ where: { id: body.commentId } });
+    if (!comment || comment.postId !== postId) return apiJson(request, { error: "Комментарий не найден." }, 404);
+    if (comment.authorId !== user.id) return apiJson(request, { error: "Изменить можно только свой комментарий." }, 403);
+    const updated = await prisma.comment.update({ where: { id: comment.id }, data: { content: body.text.trim() } });
+    return apiJson(request, { id: updated.id, text: updated.content, updatedAt: updated.createdAt.getTime() });
+  } catch (error) {
+    return apiError(request, error, "Не удалось изменить комментарий.");
   }
 }
 

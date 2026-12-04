@@ -132,14 +132,27 @@ export function deleteSharedComment(postId: number, index: number, expectedComme
   const post = localStore.getSnapshot().posts.find((entry) => entry.id === postId);
   const comment = expectedComments?.[index] ?? post?.comments[index];
   if (!comment) return false;
-  void sharedApiRequest(`/api/posts/${postId}/comments`, {
+  return sharedApiRequest(`/api/posts/${postId}/comments`, {
     method: "DELETE",
     body: JSON.stringify({  commentId: comment.id }),
-  }).then(syncSharedPosts).catch(async (error: unknown) => {
+  }).then(async () => { await syncSharedPosts(); return true; }).catch(async (error: unknown) => {
     await syncSharedPosts();
     localStore.setExternalError(error instanceof Error ? error.message : "Не удалось удалить комментарий.");
+    return false;
   });
-  return true;
+}
+
+export async function editSharedComment(postId: number, commentId: string, text: string) {
+  if (!serverUser) { window.location.assign("/profile"); return false; }
+  try {
+    await sharedApiRequest(`/api/posts/${postId}/comments`, { method: "PATCH", body: JSON.stringify({ commentId, text: text.trim() }) });
+    await syncSharedPosts();
+    return true;
+  } catch (error) {
+    await syncSharedPosts();
+    localStore.setExternalError(error instanceof Error ? error.message : "Не удалось изменить комментарий.");
+    return false;
+  }
 }
 
 export function deleteSharedPost(postId: number) {

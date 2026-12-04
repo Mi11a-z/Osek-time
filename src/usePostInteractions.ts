@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocalData, toggleLocalSaved, toggleSharedLike, addSharedComment, deleteSharedComment, type LocalPost } from "./data/local-store";
+import { useLocalData, toggleLocalSaved, toggleSharedLike, addSharedComment, deleteSharedComment, editSharedComment, type LocalPost } from "./data/local-store";
 
 export function usePostInteractions(postId: number, fallbackPost?: LocalPost) {
   const snapshot = useLocalData();
@@ -11,5 +11,6 @@ export function usePostInteractions(postId: number, fallbackPost?: LocalPost) {
     comments, error: snapshot.error,
     toggleLike: () => toggleSharedLike(postId, !post?.liked), toggleSave: () => toggleLocalSaved(postId),
     addComment: (text: string, isAnonymous: boolean, parentId?: string) => addSharedComment(postId, text, isAnonymous, parentId), deleteComment: (index: number) => deleteSharedComment(postId, index, comments),
+    editComment: (commentId: string, text: string) => editSharedComment(postId, commentId, text),
   };
 }
