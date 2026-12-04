@@ -34,7 +34,7 @@ export function renderTextWithHashtags(
           event.preventDefault();
           onHashtagClick(tag);
         })}
-        className="inline font-semibold text-[#2563eb] no-underline transition-colors hover:text-[#1d4ed8] hover:underline">
+        className="font-medium text-coral-deep no-underline hover:underline">
         {part}
       </Link>
     );

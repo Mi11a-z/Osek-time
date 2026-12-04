@@ -51,7 +51,6 @@ export function Comments({ postId, comments, onAdd, onDelete, onEdit, variant, e
   const [sending, setSending] = useState(false);
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const [copyMessage, setCopyMessage] = useState("");
-  const [fallbackLink, setFallbackLink] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
@@ -97,18 +96,19 @@ export function Comments({ postId, comments, onAdd, onDelete, onEdit, variant, e
     return () => { clearTimeout(timer); window.removeEventListener("hashchange", navigateToFragment); if (highlightTimer.current) clearTimeout(highlightTimer.current); };
   }, [ids, variant]);
 
-  async function copyCommentLink(id: string) {
+  async function shareComment(id: string) {
     const url = new URL(`/post/${postId}`, window.location.origin);
     url.hash = `comment-${id}`;
-    const link = url.toString();
+    const shareData = { title: "Комментарий", text: "Посмотри этот комментарий", url: url.toString() };
     try {
-      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
-      await navigator.clipboard.writeText(link);
-      setFallbackLink("");
-      setCopyMessage("Ссылка на комментарий скопирована.");
-    } catch {
-      setFallbackLink(link);
-      setCopyMessage("Скопируйте ссылку из поля ниже.");
+      if (navigator.share) await navigator.share(shareData);
+      else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareData.url);
+        setCopyMessage("Ссылка на комментарий скопирована.");
+      } else window.prompt("Скопируйте ссылку на комментарий:", shareData.url);
+    } catch (cause) {
+      if (cause instanceof Error && cause.name === "AbortError") return;
+      window.prompt("Скопируйте ссылку на комментарий:", shareData.url);
     }
   }
   const profileHref = (comment: LocalComment) => {
@@ -209,12 +209,14 @@ export function Comments({ postId, comments, onAdd, onDelete, onEdit, variant, e
           </div> : <span className={`${classes.text} min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere]`}>{renderTextWithHashtags(comment.text)}</span>}
           {comment.createdAt && Number.isFinite(comment.createdAt) && Math.abs(comment.createdAt) <= 8640000000000000 && <time dateTime={new Date(comment.createdAt).toISOString()} className="text-xs text-muted" title="Время указано по UTC">{new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(comment.createdAt))} UTC</time>}
           <button type="button" disabled={!canComment} onClick={() => { setReplyId(comment.id); inputRef.current?.focus(); }} className="ml-2 text-xs text-muted hover:text-coral-deep disabled:opacity-50">Ответить</button>
-          <button type="button" onClick={() => void copyCommentLink(comment.id)} aria-label="Скопировать ссылку на комментарий" className="text-xs text-muted hover:text-coral-deep">Ссылка</button>
-          {comment.username && comment.username.toLowerCase() === profile.username.toLowerCase() && editingId !== comment.id && <details className="relative ml-auto shrink-0 self-start">
+          {editingId !== comment.id && <details className="relative ml-auto shrink-0 self-start">
             <summary aria-label="Действия с комментарием" className="grid size-8 cursor-pointer list-none place-items-center rounded-full text-lg leading-none text-muted marker:hidden [&::-webkit-details-marker]:hidden hover:bg-peach hover:text-ink focus-visible:outline-2 focus-visible:outline-coral">⋯</summary>
             <div className="absolute right-0 top-full z-20 mt-1 min-w-36 rounded-xl border border-line bg-surface p-1 shadow-lg">
-              <button type="button" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); setEditDraft(comment.text); setEditingId(comment.id); }} className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-peach">Редактировать</button>
-              <button type="button" onClick={() => void deleteComment(index)} className="block w-full rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50">Удалить</button>
+              <button type="button" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); void shareComment(comment.id); }} className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-peach">Поделиться</button>
+              {comment.username && comment.username.toLowerCase() === profile.username.toLowerCase() && <>
+                <button type="button" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); setEditDraft(comment.text); setEditingId(comment.id); }} className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-peach">Редактировать</button>
+                <button type="button" onClick={() => void deleteComment(index)} className="block w-full rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50">Удалить</button>
+              </>}
             </div>
           </details>}
         </li>
@@ -227,7 +229,6 @@ export function Comments({ postId, comments, onAdd, onDelete, onEdit, variant, e
       {isDetail && <h2 className="mb-[14px] font-display [font-size:var(--font-sizes-section)]">Комментарии · {comments.length}</h2>}
       {isDetail ? <>{form}{list}</> : <>{list}{form}</>}
       {copyMessage && <p role="status" className="m-0 text-xs text-muted">{copyMessage}</p>}
-      {fallbackLink && <input aria-label="Ссылка на комментарий" readOnly value={fallbackLink} onFocus={(event) => event.currentTarget.select()} className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink" />}
       {error && <p role="alert" className="mt-2 text-sm text-coral-deep">{error}</p>}
       {actionError && <p role="alert" className="mt-2 text-sm text-coral-deep">{actionError}</p>}
     </section>
