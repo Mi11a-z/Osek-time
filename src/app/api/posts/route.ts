@@ -32,8 +32,11 @@ export async function POST(request: Request) {
     const definition = poll === undefined ? undefined : parsePoll(poll);
     if (poll !== undefined && (!definition || !isRecord(poll) || ![24, 72, 168].includes(Number(poll.durationHours)))) return apiJson(request, { error: "Проверьте вопрос, варианты и срок опроса." }, 400);
     const serverPoll = definition && isRecord(poll) ? { ...definition, closesAt: Date.now() + Number(poll.durationHours) * 3_600_000 } : undefined;
-    if (text.length > 5000 || (typeof image === "string" && image.length > 12_000_000)) {
-      return apiJson(request, { error: "Пост или изображение превышает допустимый размер." }, 413);
+    if (text.length > 500) {
+      return apiJson(request, { error: "Текст публикации не должен превышать 500 символов." }, 400);
+    }
+    if (typeof image === "string" && image.length > 12_000_000) {
+      return apiJson(request, { error: "Изображение превышает допустимый размер." }, 413);
     }
     if (image !== undefined && (typeof image !== "string" || (!image.startsWith("data:image/") && !/^\/images\/[a-zA-Z0-9_./-]+$/.test(image)))) {
       return apiJson(request, { error: "Недопустимый формат изображения." }, 400);

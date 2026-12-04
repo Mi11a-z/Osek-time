@@ -10,8 +10,8 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     const { id } = await params;
     const postId = /^\d+$/.test(id) ? BigInt(id) : BigInt(0);
     const body: unknown = await readJson(request, 12_100_000);
-    if (postId <= BigInt(0) || postId > BigInt(Number.MAX_SAFE_INTEGER) || !isRecord(body) || typeof body.text !== "string" || body.text.trim().length > 5000) {
-      return apiJson(request, { error: "Введите текст длиной до 5000 символов." }, 400);
+    if (postId <= BigInt(0) || postId > BigInt(Number.MAX_SAFE_INTEGER) || !isRecord(body) || typeof body.text !== "string" || body.text.trim().length > 500) {
+      return apiJson(request, { error: "Введите текст длиной до 500 символов." }, 400);
     }
 
 

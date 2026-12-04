@@ -242,6 +242,10 @@ export function createLocalStore(getStorage: () => Storage, serverMode = false) 
     if (typeof value !== "string" || (!allowEmpty && !value.trim()) || value.trim().length > 5000) throw new LocalDataError(allowEmpty ? "Текст должен быть не длиннее 5000 символов." : "Введите текст длиной от 1 до 5000 символов.");
     return value.trim();
   }
+  function postContent(value: unknown, allowEmpty = false) {
+    if (typeof value !== "string" || (!allowEmpty && !value.trim()) || value.trim().length > 500) throw new LocalDataError("Текст публикации не должен превышать 500 символов.");
+    return value.trim();
+  }
 
   return {
     getSnapshot, subscribe, reload,
@@ -289,7 +293,7 @@ export function createLocalStore(getStorage: () => Storage, serverMode = false) 
       return change((data) => {
         if (input.image !== undefined && !media(input.image)) throw new LocalDataError("Не удалось прочитать изображение. Выберите его ещё раз.");
         if (input.poll && (input.poll.question.trim().length === 0 || input.poll.question.length > 300 || input.poll.options.length < 2 || input.poll.options.length > 4 || input.poll.options.some((option) => !option.trim() || option.length > 100) || ![24, 72, 168].includes(input.poll.durationHours))) throw new LocalDataError("Добавьте вопрос и от двух до четырёх вариантов опроса.");
-        const text = content(input.text, input.image !== undefined || input.poll !== undefined);
+        const text = postContent(input.text, input.image !== undefined || input.poll !== undefined);
         const city = input.city?.trim() || data.profile.city;
         if (city.length > 1000 || (input.isAnonymous !== undefined && typeof input.isAnonymous !== "boolean")) throw new LocalDataError("Проверьте параметры публикации.");
         const used = new Set(data.posts.map((post) => post.id));
@@ -330,7 +334,7 @@ export function createLocalStore(getStorage: () => Storage, serverMode = false) 
         return { ...data, posts: data.posts.filter((entry) => entry.id !== id) };
       });
     },
-    editLocalPost(id: number, text: string) { return updatePost(id, (post) => { own(post); return { ...post, text: content(text, Boolean(post.image || post.poll)) }; }); },
+    editLocalPost(id: number, text: string) { return updatePost(id, (post) => { own(post); return { ...post, text: postContent(text, Boolean(post.image || post.poll)) }; }); },
     addLocalComment(id: number, text: string, isAnonymous = false) {
       return updatePost(id, (post, data) => {
         if (typeof isAnonymous !== "boolean") throw new LocalDataError("Выберите режим публикации комментария.");

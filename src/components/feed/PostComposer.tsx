@@ -86,7 +86,7 @@ export function PostComposer({ city, onPublished, variant = "feed" }: PostCompos
   const hasPoll = pollQuestion.trim() && pollOptions.filter((option) => option.trim()).length >= 2;
   const pollStarted = Boolean(pollQuestion.trim() || pollOptions.some((option) => option.trim()));
   const pollComplete = !pollStarted || Boolean(hasPoll);
-  const canPublish = !readingImage && !publishing && ready && moderationReady && draftOwner === profile.username.toLowerCase() && !isBlocked && pollComplete && (postText.trim().length > 0 || Boolean(image) || Boolean(hasPoll)) && postText.length <= 5000;
+  const canPublish = !readingImage && !publishing && ready && moderationReady && draftOwner === profile.username.toLowerCase() && !isBlocked && pollComplete && (postText.trim().length > 0 || Boolean(image) || Boolean(hasPoll)) && postText.length <= 500;
 
   async function openComposer() {
     if (!profile.username) { router.push("/profile"); return; }
@@ -221,7 +221,7 @@ export function PostComposer({ city, onPublished, variant = "feed" }: PostCompos
           ref={textAreaRef}
           className={fieldClass}
           rows={1}
-          maxLength={5000}
+          maxLength={500}
           disabled={!ready || isBlocked}
           value={postText}
           onChange={(event) => setPostText(event.target.value)}
@@ -229,11 +229,12 @@ export function PostComposer({ city, onPublished, variant = "feed" }: PostCompos
           aria-label="Текст новой публикации"
         />
       </label>
+      <p className="-mt-3 text-right text-xs text-muted" aria-live="polite">{postText.length} / 500</p>
       <div className="flex flex-wrap items-center gap-3">
         <input ref={fileInput} type="file" accept="image/*" hidden onChange={handleImage} />
         <button type="button" onClick={() => fileInput.current?.click()} className={toolClass}>{image ? "Заменить фото" : "Фото"}</button>
         <button type="button" className={toolClass} onClick={() => {
-          setPostText((prev) => (prev + (prev && !/\s$/.test(prev) ? " #" : "#")).slice(0, 5000));
+          setPostText((prev) => (prev + (prev && !/\s$/.test(prev) ? " #" : "#")).slice(0, 500));
           textAreaRef.current?.focus();
         }}># Хэштег</button>
         {!pollOpen && <button type="button" onClick={() => setPollOpen(true)} className={toolClass}>Опрос</button>}

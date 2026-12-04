@@ -42,7 +42,7 @@ export function ProfilePostCard({
   const [draft, setDraft] = useState(post.text);
   const [showComments, setShowComments] = useState(false);
 
-  const canSave = draft.trim().length > 0 || Boolean(post.image || post.poll);
+  const canSave = draft.length <= 500 && (draft.trim().length > 0 || Boolean(post.image || post.poll));
 
   function startEdit() {
     setDraft(post.text);
@@ -68,12 +68,14 @@ export function ProfilePostCard({
         <div className="mt-3.5">
           <textarea
             value={draft}
+            maxLength={500}
             onChange={(e) => setDraft(e.target.value)}
             rows={3}
             autoFocus
             className="w-full rounded-xl border-solid border-line bg-transparent px-3.5 py-2.5 [border-width:var(--borders-thin)] focus:border-coral focus:outline-none"
           />
           <div className="mt-2 flex justify-end gap-2">
+            <span className="mr-auto self-center text-xs text-muted">{draft.length} / 500</span>
             <button type="button" onClick={() => setEditing(false)} className="cursor-pointer rounded-[var(--radii-pill)] border-solid border-line bg-transparent px-4 py-2 [border-width:var(--borders-thin)]">
               Отмена
             </button>
