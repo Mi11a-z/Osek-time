@@ -10,6 +10,7 @@ type PostMenuProps = {
   onDelete?: () => void;
   onReport?: () => void;
   onBlockAuthor?: () => void; // только для админа
+  shareUrl?: string;
   deleteLabel?: string;
   // header — «...» в шапке карточки (меню открывается вниз), footer — внизу карточки (вверх)
   variant?: "header" | "footer";
@@ -19,9 +20,10 @@ type Confirm = "delete" | "block" | null;
 
 const itemClass = "block w-full cursor-pointer border-0 bg-transparent px-4 py-2.5 text-left hover:bg-peach";
 
-export function PostMenu({ onEdit, onDelete, onReport, onBlockAuthor, onPin, pinned, deleteLabel = "Удалить", variant = "footer" }: PostMenuProps) {
+export function PostMenu({ onEdit, onDelete, onReport, onBlockAuthor, onPin, pinned, shareUrl, deleteLabel = "Удалить", variant = "footer" }: PostMenuProps) {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState<Confirm>(null);
+  const [shareMessage, setShareMessage] = useState("");
   const ref = useRef<HTMLDivElement>(null);
   const header = variant === "header";
 
@@ -46,7 +48,22 @@ export function PostMenu({ onEdit, onDelete, onReport, onBlockAuthor, onPin, pin
     return () => document.removeEventListener("keydown", onKey);
   }, [confirm]);
 
-  if (!onEdit && !onDelete && !onReport && !onBlockAuthor && !onPin) return null;
+  if (!onEdit && !onDelete && !onReport && !onBlockAuthor && !onPin && !shareUrl) return null;
+
+  async function sharePost() {
+    if (!shareUrl) return;
+    const url = new URL(shareUrl, window.location.origin).toString();
+    try {
+      if (navigator.share) await navigator.share({ title: "Публикация", url });
+      else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        setShareMessage("Ссылка скопирована.");
+      } else window.prompt("Скопируйте ссылку на публикацию:", url);
+    } catch (cause) {
+      if (cause instanceof Error && cause.name === "AbortError") return;
+      window.prompt("Скопируйте ссылку на публикацию:", url);
+    }
+  }
 
   const confirmTexts = {
     delete: { title: "Удалить публикацию?", text: "Это действие нельзя отменить.", action: "Удалить", run: onDelete },
@@ -75,6 +92,7 @@ export function PostMenu({ onEdit, onDelete, onReport, onBlockAuthor, onPin, pin
             role="menu"
             className={`absolute right-0 z-20 w-56 overflow-hidden rounded-xl border-solid border-line bg-surface shadow-lg [border-width:var(--borders-thin)] ${header ? "top-full mt-1" : "bottom-full mb-1"}`}
           >
+            {shareUrl && <button type="button" role="menuitem" onClick={() => { setOpen(false); void sharePost(); }} className={itemClass}>Поделиться</button>}
             {onPin && (
               <button type="button" role="menuitem" onClick={() => { setOpen(false); onPin(); }} className={itemClass}>
                 {pinned ? "Открепить" : "Закрепить в профиле"}
@@ -103,6 +121,8 @@ export function PostMenu({ onEdit, onDelete, onReport, onBlockAuthor, onPin, pin
           </div>
         )}
       </div>
+
+      {shareMessage && <span role="status" className="sr-only">{shareMessage}</span>}
 
       {confirm && (
         <div

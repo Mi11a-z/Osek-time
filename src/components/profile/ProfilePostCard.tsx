@@ -104,7 +104,7 @@ export function ProfilePostCard({
         onSave={() => onSave(post.id)}
         onToggleComments={() => setShowComments((v) => !v)}
         commentsOpen={showComments}
-        menu={<PostMenu onEdit={startEdit} onDelete={() => onDelete(post.id)} pinned={post.pinned} onPin={post.named ? () => setLocalPinned(post.id, !post.pinned) : undefined} />}
+        menu={<PostMenu shareUrl={`/post/${post.id}`} onEdit={startEdit} onDelete={() => onDelete(post.id)} pinned={post.pinned} onPin={post.named ? () => setLocalPinned(post.id, !post.pinned) : undefined} />}
         separated
       />
 
