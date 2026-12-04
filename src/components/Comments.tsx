@@ -55,6 +55,7 @@ export function Comments({ postId, comments, onAdd, onDelete, onEdit, variant, e
   const [editDraft, setEditDraft] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
   const [actionError, setActionError] = useState("");
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const itemRefs = useRef(new Map<string, HTMLLIElement>());
   const { profile, ready } = useLocalData();
@@ -66,6 +67,29 @@ export function Comments({ postId, comments, onAdd, onDelete, onEdit, variant, e
   const replyTarget = comments.find((comment) => comment.id === replyId);
   const ids = comments.map((comment) => comment.id).join("|");
   const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const closeMenus = (event: PointerEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest("[data-comment-menu]")) setOpenMenuId(null);
+    };
+    document.addEventListener("pointerdown", closeMenus);
+    return () => document.removeEventListener("pointerdown", closeMenus);
+  }, []);
+
+  function relativeTime(timestamp: number) {
+    const elapsed = Math.max(0, Date.now() - timestamp);
+    const minutes = Math.floor(elapsed / 60_000);
+    const relative = new Intl.RelativeTimeFormat("ru", { numeric: "auto" });
+    if (minutes < 1) return "только что";
+    if (minutes < 60) return relative.format(-minutes, "minute");
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return relative.format(-hours, "hour");
+    const days = Math.floor(hours / 24);
+    if (days < 30) return relative.format(-days, "day");
+    const months = Math.floor(days / 30);
+    if (months < 12) return relative.format(-months, "month");
+    return relative.format(-Math.floor(months / 12), "year");
+  }
 
   function focusComment(id: string) {
     const element = itemRefs.current.get(id);
@@ -207,15 +231,15 @@ export function Comments({ postId, comments, onAdd, onDelete, onEdit, variant, e
               <button type="button" disabled={!editDraft.trim() || savingEdit} onClick={() => void saveCommentEdit(comment.id)} className="rounded-lg bg-coral px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">{savingEdit ? "Сохранение…" : "Сохранить"}</button>
             </div>
           </div> : <span className={`${classes.text} min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere]`}>{renderTextWithHashtags(comment.text)}</span>}
-          {comment.createdAt && Number.isFinite(comment.createdAt) && Math.abs(comment.createdAt) <= 8640000000000000 && <time dateTime={new Date(comment.createdAt).toISOString()} className="text-xs text-muted" title="Время указано по UTC">{new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(comment.createdAt))} UTC</time>}
+          {comment.createdAt && Number.isFinite(comment.createdAt) && Math.abs(comment.createdAt) <= 8640000000000000 && <time dateTime={new Date(comment.createdAt).toISOString()} className="shrink-0 text-xs text-muted">{relativeTime(comment.createdAt)}</time>}
           <button type="button" disabled={!canComment} onClick={() => { setReplyId(comment.id); inputRef.current?.focus(); }} className="ml-2 text-xs text-muted hover:text-coral-deep disabled:opacity-50">Ответить</button>
-          {editingId !== comment.id && <details className="relative ml-auto shrink-0 self-start">
-            <summary aria-label="Действия с комментарием" className="grid size-8 cursor-pointer list-none place-items-center rounded-full text-lg leading-none text-muted marker:hidden [&::-webkit-details-marker]:hidden hover:bg-peach hover:text-ink focus-visible:outline-2 focus-visible:outline-coral">⋯</summary>
+          {editingId !== comment.id && <details open={openMenuId === comment.id} data-comment-menu className="relative ml-auto shrink-0 self-start">
+            <summary aria-label="Действия с комментарием" onClick={(event) => { event.preventDefault(); setOpenMenuId((current) => current === comment.id ? null : comment.id); }} className="grid size-8 cursor-pointer list-none place-items-center rounded-full text-lg leading-none text-muted marker:hidden [&::-webkit-details-marker]:hidden hover:bg-peach hover:text-ink focus-visible:outline-2 focus-visible:outline-coral">⋯</summary>
             <div className="absolute right-0 top-full z-20 mt-1 min-w-36 rounded-xl border border-line bg-surface p-1 shadow-lg">
-              <button type="button" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); void shareComment(comment.id); }} className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-peach">Поделиться</button>
+              <button type="button" onClick={() => { setOpenMenuId(null); void shareComment(comment.id); }} className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-peach">Поделиться</button>
               {comment.username && comment.username.toLowerCase() === profile.username.toLowerCase() && <>
-                <button type="button" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); setEditDraft(comment.text); setEditingId(comment.id); }} className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-peach">Редактировать</button>
-                <button type="button" onClick={() => void deleteComment(index)} className="block w-full rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50">Удалить</button>
+                <button type="button" onClick={() => { setOpenMenuId(null); setEditDraft(comment.text); setEditingId(comment.id); }} className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-peach">Редактировать</button>
+                <button type="button" onClick={() => { setOpenMenuId(null); void deleteComment(index); }} className="block w-full rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50">Удалить</button>
               </>}
             </div>
           </details>}
