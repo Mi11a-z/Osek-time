@@ -41,10 +41,10 @@ export function AdminChart() {
           {loading ? "Загрузка…" : failed ? "Не удалось загрузить" : "Данные из MySQL"}
         </span>
       </div>
-      <div className="flex flex-wrap gap-2 mb-4" role="group" aria-label="Период статистики">
+      <div className="flex w-full flex-nowrap items-center gap-2 overflow-x-auto pb-1 mb-4" role="group" aria-label="Период статистики">
         {([ ["day", "День"], ["week", "Неделя"], ["month", "Месяц"], ["custom", "Выбрать на графике"] ] as const).map(([value, label]) => (
           <button key={value} type="button" onClick={() => setPeriod(value)} aria-pressed={period === value}
-            className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${period === value ? "border-accent bg-accent text-white" : "border-line bg-surface text-muted hover:border-accent hover:text-ink"}`}>
+            className={`shrink-0 rounded-full border px-3 py-1.5 text-sm transition-colors ${period === value ? "border-[#f97316] bg-[#f97316] text-white" : "border-line bg-surface text-muted hover:border-[#f97316] hover:text-ink"}`}>
             {label}
           </button>
         ))}
