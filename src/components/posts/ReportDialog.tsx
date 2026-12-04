@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { addReport, reportReasons, type NewReport, type ReportReason } from "../../moderation";
 import { sharedApiRequest } from "@/src/lib/shared-api";
+import { WaitingForServer } from "../ui/WaitingForServer";
 
 type ReportDialogProps = {
   post: Pick<NewReport, "postId" | "postText" | "postAuthor" | "authorId">;
@@ -15,6 +16,7 @@ export function ReportDialog({ post, onClose }: ReportDialogProps) {
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const sendingRef = useRef(false);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -26,7 +28,8 @@ export function ReportDialog({ post, onClose }: ReportDialogProps) {
   const canSend = reason !== null && (!needsDetails || details.trim().length > 0);
 
   async function submit() {
-    if (!reason || !canSend || sending) return;
+    if (!reason || !canSend || sendingRef.current) return;
+    sendingRef.current = true;
     setSending(true);
     setError("");
     try {
@@ -36,6 +39,7 @@ export function ReportDialog({ post, onClose }: ReportDialogProps) {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Не удалось отправить жалобу.");
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   }
@@ -102,6 +106,7 @@ export function ReportDialog({ post, onClose }: ReportDialogProps) {
             </div>
 
             {error && <p role="alert" className="mt-3 text-sm text-coral-deep">{error}</p>}
+            {sending && <WaitingForServer label="Жалоба отправляется…" />}
 
             {/* кнопки всегда видны */}
             <div className="mt-4 flex shrink-0 justify-end gap-2">

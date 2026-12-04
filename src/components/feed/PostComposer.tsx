@@ -8,6 +8,7 @@ import { getLocalSnapshot, publishSharedPost, useLocalData } from "../../data/lo
 import { useRouter } from "next/navigation";
 import { useModeration } from "../../moderation";
 import { readDraft, writeDraft, type PostDraft } from "../../data/post-drafts";
+import { WaitingForServer } from "../ui/WaitingForServer";
 
 const composerClass = "grid gap-4 p-5 max-[480px]:p-4";
 const toolClass = "cursor-pointer rounded-[var(--radii-pill)] border border-line bg-transparent px-4 py-2 text-sm font-semibold hover:border-coral";
@@ -72,6 +73,7 @@ export function PostComposer({ city, onPublished, variant = "feed" }: PostCompos
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
   const [publishFailed, setPublishFailed] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const publishingRef = useRef(false);
   const [draftCity, setDraftCity] = useState("");
   const [draftOwner, setDraftOwner] = useState("");
   const [draftLoading, setDraftLoading] = useState(false);
@@ -168,26 +170,33 @@ export function PostComposer({ city, onPublished, variant = "feed" }: PostCompos
   }
 
   async function handlePublish() {
-    if (!canPublish) return;
+    if (!canPublish || publishingRef.current) return;
+    publishingRef.current = true;
     setPublishing(true);
-    await draftQueue.current;
-    const poll = hasPoll ? { question: pollQuestion.trim(), options: pollOptions.map((option) => option.trim()).filter(Boolean), durationHours: pollDuration, multiple: pollMultiple } : undefined;
-    const published = await publishSharedPost({ text: postText.trim(), image, poll, isAnonymous, city: draftCity });
-    if (!published) { setPublishing(false); setPublishFailed(true); return; }
-    if (!draftFailed.current && draftRevision.current) {
-      try { await writeDraft(draftOwner, draftRevision.current, null); draftRevision.current = null; }
-      catch { setDraftError("Публикация создана, но черновик не удалось удалить. При следующем открытии проверьте его содержимое."); }
+    try {
+      await draftQueue.current;
+      const poll = hasPoll ? { question: pollQuestion.trim(), options: pollOptions.map((option) => option.trim()).filter(Boolean), durationHours: pollDuration, multiple: pollMultiple } : undefined;
+      const published = await publishSharedPost({ text: postText.trim(), image, poll, isAnonymous, city: draftCity });
+      if (!published) { setPublishFailed(true); return; }
+      if (!draftFailed.current && draftRevision.current) {
+        try { await writeDraft(draftOwner, draftRevision.current, null); draftRevision.current = null; }
+        catch { setDraftError("Публикация создана, но черновик не удалось удалить. При следующем открытии проверьте его содержимое."); }
+      }
+      if (draftFailed.current) setDraftError("Публикация создана, но сохранённый черновик мог остаться в браузере. Проверьте его при следующем открытии.");
+      setPublishFailed(false);
+      setPostText("");
+      setIsAnonymous(!inProfile);
+      setImageError("");
+      setImage(undefined);
+      setPollQuestion(""); setPollOptions(["", ""]); setPollDuration(24); setPollMultiple(false); setPollSettingsOpen(false); setPollOpen(false);
+      setOpen(false);
+      onPublished?.();
+    } catch {
+      setPublishFailed(true);
+    } finally {
+      publishingRef.current = false;
+      setPublishing(false);
     }
-    if (draftFailed.current) setDraftError("Публикация создана, но сохранённый черновик мог остаться в браузере. Проверьте его при следующем открытии.");
-    setPublishFailed(false);
-    setPostText("");
-    setIsAnonymous(!inProfile);
-    setImageError("");
-    setImage(undefined);
-    setPollQuestion(""); setPollOptions(["", ""]); setPollDuration(24); setPollMultiple(false); setPollSettingsOpen(false); setPollOpen(false);
-    setOpen(false);
-    setPublishing(false);
-    onPublished?.();
   }
 
   return (
@@ -307,6 +316,7 @@ export function PostComposer({ city, onPublished, variant = "feed" }: PostCompos
         <button type="button" onClick={handlePublish} disabled={!canPublish} className={`${publishClass} cursor-pointer disabled:cursor-not-allowed disabled:opacity-50`}>
           {publishing ? "Сохраняем…" : "Опубликовать"}
         </button>
+        {publishing && <WaitingForServer label="Публикация отправляется…" />}
         <p className={privacyClass}>
           <Icon name="lock" className="size-5 [color:var(--colors-lock)] max-[480px]:size-[17px]" />
           <span>{isAnonymous ? "Автор скрыт от читателей, но виден модераторам." : "Публикация появится от вашего имени."}</span>

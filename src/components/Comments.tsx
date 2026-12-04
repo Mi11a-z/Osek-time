@@ -6,6 +6,7 @@ import { useLocalData, type LocalComment } from "../data/local-store";
 import { useModeration } from "../moderation";
 import { AuthorAvatar } from "./posts/AuthorAvatar";
 import { renderTextWithHashtags } from "../hashtag";
+import { WaitingForServer } from "./ui/WaitingForServer";
 
 type CommentsProps = {
   postId: number;
@@ -49,6 +50,7 @@ export function Comments({ postId, comments, onAdd, onDelete, onEdit, variant, e
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [replyId, setReplyId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const [copyMessage, setCopyMessage] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -144,11 +146,12 @@ export function Comments({ postId, comments, onAdd, onDelete, onEdit, variant, e
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canComment || !input.trim() || sending) return;
+    if (!canComment || !input.trim() || sendingRef.current) return;
+    sendingRef.current = true;
     setSending(true);
     try {
       if (await onAdd(input.trim(), isAnonymous, replyId ?? undefined) !== false) { setInput(""); setReplyId(null); }
-    } finally { setSending(false); }
+    } finally { sendingRef.current = false; setSending(false); }
   }
 
   async function saveCommentEdit(commentId: string) {
@@ -201,6 +204,7 @@ export function Comments({ postId, comments, onAdd, onDelete, onEdit, variant, e
         />
         <button type="submit" disabled={!canComment || !input.trim() || sending || Boolean(replyId && !replyTarget)} className={`${classes.submit} disabled:cursor-not-allowed disabled:opacity-50`}>{sending ? "Отправка…" : "Отправить"}</button>
       </form>
+      {sending && <WaitingForServer label="Комментарий отправляется…" />}
     </div>
   );
 

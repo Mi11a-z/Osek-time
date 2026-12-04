@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { voteSharedPoll, useLocalData, type LocalPost } from "../../data/local-store";
+import { WaitingForServer } from "../ui/WaitingForServer";
 
 export function PostPoll({ postId, poll }: { postId: number; poll: NonNullable<LocalPost["poll"]> }) {
   const [pollSelection, setPollSelection] = useState<number[]>([]);
   const [pollExpired, setPollExpired] = useState(false);
   const [now, setNow] = useState<number | null>(null);
   const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
   const [voteError, setVoteError] = useState(false);
   const { error } = useLocalData();
   const pollClosesAt = poll.closesAt;
@@ -24,9 +26,11 @@ export function PostPoll({ postId, poll }: { postId: number; poll: NonNullable<L
   const remaining = now === null ? null : Math.max(0, poll.closesAt - now);
   const timeLabel = remaining === null ? "" : remaining >= 86_400_000 ? `Осталось ${Math.ceil(remaining / 86_400_000)} дн.` : remaining >= 3_600_000 ? `Осталось ${Math.ceil(remaining / 3_600_000)} ч.` : `Осталось ${Math.max(1, Math.ceil(remaining / 60_000))} мин.`;
   async function submit(choices: number[]) {
+    if (sendingRef.current || choices.length === 0) return;
+    sendingRef.current = true;
     setSending(true); setVoteError(false);
     try { if (await voteSharedPoll(postId, choices)) setPollSelection([]); else setVoteError(true); }
-    finally { setSending(false); }
+    finally { sendingRef.current = false; setSending(false); }
   }
   return (
     <div className="mt-4 grid gap-2 rounded-xl border border-line bg-surface p-4" onClick={(event) => event.stopPropagation()}>
@@ -41,6 +45,7 @@ export function PostPoll({ postId, poll }: { postId: number; poll: NonNullable<L
           </button>;
         })}
         {poll.multiple && !voted && !pollExpired && <><span className="text-xs text-muted">Можно выбрать несколько вариантов</span><button type="button" disabled={!pollSelection.length || sending || now === null} onClick={() => void submit(pollSelection)} className="rounded-full border-0 bg-coral px-4 py-2 font-bold text-on-coral disabled:opacity-50">{sending ? "Сохраняем…" : "Проголосовать"}</button></>}
+        {sending && <WaitingForServer label="Голос отправляется…" />}
         <span className="text-xs text-muted">Участников: {total} · {pollExpired ? "Опрос завершён" : timeLabel}{voted ? " · ваш голос учтён" : !pollExpired ? " · результаты после голосования или окончания" : ""}</span>
         {voteError && <p role="alert" className="m-0 text-xs text-coral-deep">{error || "Не удалось сохранить голос. Попробуйте ещё раз."}</p>}
     </div>

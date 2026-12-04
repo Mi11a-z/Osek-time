@@ -1,8 +1,9 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { sharedApiRequest } from "../../lib/shared-api";
 import { refreshSession, syncSharedPosts, getSessionUser } from "../../data/local-store";
+import { WaitingForServer } from "../ui/WaitingForServer";
 
 export function AuthForm() {
   const [register, setRegister] = useState(false);
@@ -10,8 +11,9 @@ export function AuthForm() {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   async function submit(event: FormEvent) {
-    event.preventDefault(); setBusy(true); setMessage("");
+    event.preventDefault(); if (busyRef.current) return; busyRef.current = true; setBusy(true); setMessage("");
     try {
       await sharedApiRequest(`/api/auth/${register ? "register" : "login"}`, { method: "POST", body: JSON.stringify({ username, password }) });
       setPassword("");
@@ -22,7 +24,7 @@ export function AuthForm() {
         await syncSharedPosts();
       }
     } catch (error) { setMessage(error instanceof Error ? error.message : "Не удалось войти."); }
-    finally { setBusy(false); }
+    finally { busyRef.current = false; setBusy(false); }
   }
   return <main className="mx-auto max-w-md px-5 py-12">
     <Link href="/" className="font-display text-4xl font-bold">Osek Time</Link>
@@ -33,6 +35,7 @@ export function AuthForm() {
       <label className="grid gap-2 text-sm">Пароль<input required type="password" autoComplete={register ? "new-password" : "current-password"} minLength={12} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} className="rounded-xl border border-line p-3" /></label>
       <p className="text-xs text-muted">От 12 до 128 символов. Можно использовать длинную фразу.</p>
       {message && <p role="status" className="text-sm text-coral-deep">{message}</p>}
+      {busy && <WaitingForServer label={register ? "Аккаунт создаётся…" : "Выполняется вход…"} />}
       <button disabled={busy} className="rounded-full bg-coral p-3 font-bold text-on-coral disabled:opacity-50">{busy ? "Подождите…" : register ? "Зарегистрироваться" : "Войти"}</button>
       <button type="button" disabled={busy} onClick={() => { setRegister(!register); setMessage(""); setPassword(""); }} className="text-sm underline">{register ? "Уже есть аккаунт? Войти" : "Создать аккаунт"}</button>
     </form>
