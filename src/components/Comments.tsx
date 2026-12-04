@@ -231,7 +231,12 @@ export function Comments({ postId, comments, onAdd, onDelete, onEdit, variant, e
               <button type="button" disabled={!editDraft.trim() || savingEdit} onClick={() => void saveCommentEdit(comment.id)} className="rounded-lg bg-coral px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">{savingEdit ? "Сохранение…" : "Сохранить"}</button>
             </div>
           </div> : <span className={`${classes.text} min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere]`}>{renderTextWithHashtags(comment.text)}</span>}
-          {comment.createdAt && Number.isFinite(comment.createdAt) && Math.abs(comment.createdAt) <= 8640000000000000 && <time dateTime={new Date(comment.createdAt).toISOString()} title={`${new Date(comment.createdAt).toLocaleString("ru-RU", { dateStyle: "long", timeStyle: "short", timeZone: "UTC" })} UTC`} className="shrink-0 text-xs text-muted">{relativeTime(comment.createdAt)}</time>}
+          {comment.createdAt && Number.isFinite(comment.createdAt) && Math.abs(comment.createdAt) <= 8640000000000000 && <span className="group/comment-time relative inline-flex shrink-0 cursor-help">
+            <time dateTime={new Date(comment.createdAt).toISOString()} title={new Date(comment.createdAt).toLocaleString("ru-RU", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Almaty" })} className="text-xs text-muted">{relativeTime(comment.createdAt)}</time>
+            <span role="tooltip" className="pointer-events-none absolute left-0 top-full z-30 mt-2 w-max max-w-[min(80vw,20rem)] rounded-lg bg-ink px-3 py-2 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover/comment-time:opacity-100 group-focus-within/comment-time:opacity-100">
+              {new Date(comment.createdAt).toLocaleString("ru-RU", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Almaty" })}
+            </span>
+          </span>}
           <button type="button" disabled={!canComment} onClick={() => { setReplyId(comment.id); inputRef.current?.focus(); }} className="ml-2 text-xs text-muted hover:text-coral-deep disabled:opacity-50">Ответить</button>
           {editingId !== comment.id && <details open={openMenuId === comment.id} data-comment-menu className="relative ml-auto shrink-0 self-start">
             <summary aria-label="Действия с комментарием" onClick={(event) => { event.preventDefault(); setOpenMenuId((current) => current === comment.id ? null : comment.id); }} className="grid size-8 cursor-pointer list-none place-items-center rounded-full text-lg leading-none text-muted marker:hidden [&::-webkit-details-marker]:hidden hover:bg-peach hover:text-ink focus-visible:outline-2 focus-visible:outline-coral">⋯</summary>

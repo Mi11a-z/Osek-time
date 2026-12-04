@@ -1,6 +1,6 @@
 "use client";
 
-import { formatTime } from "../../data/format-time";
+import { PostTime } from "../ui/PostTime";
 
 import { CityLink } from "../posts/CityLink";
 
@@ -58,7 +58,7 @@ export function PostAuthor({ author, avatar, named, isOwn = false, username, cit
               {city}
             </button>
           ) : <CityLink city={city} />}
-          <span aria-hidden="true"> · </span><time dateTime={createdAt ? new Date(createdAt).toISOString() : undefined} title={createdAt ? `${new Date(createdAt).toLocaleString("ru-RU", { dateStyle: "long", timeStyle: "short", timeZone: "UTC" })} UTC` : undefined}>{formatTime(minutes)}</time>
+          <span aria-hidden="true"> · </span><PostTime minutes={minutes} createdAt={createdAt} />
         </span>
       </div>
       {menu ? (
