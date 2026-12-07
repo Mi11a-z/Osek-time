@@ -25,6 +25,7 @@ enum ReportStatus {
 model User {
   id           String    @id @default(cuid())
   username     String    @unique @db.VarChar(32)
+  email        String?   @unique @db.VarChar(254)
   displayName  String    @default("") @db.VarChar(100)
   passwordHash String?   @db.VarChar(255)
   recoveryEmail String? @unique @db.VarChar(254)
