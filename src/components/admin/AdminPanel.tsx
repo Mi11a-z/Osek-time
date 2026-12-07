@@ -177,6 +177,7 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
   if (role !== "admin") {
     return (
       <main className="mx-auto [max-width:var(--layout-profile-max-width)] [padding:var(--layout-profile-padding)]">
+        <Link href="/admin/message-reports" className="mb-4 inline-block rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink no-underline hover:border-coral">Жалобы на сообщения</Link>
         <BackHeader prefix="pf" />
         <p className="py-[80px] text-center text-muted">Страница не найдена.</p>
         <p className="text-center"><Link href="/" className="text-coral-deep">На главную</Link></p>
