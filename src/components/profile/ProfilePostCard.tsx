@@ -7,15 +7,13 @@ import { CityLink } from "../posts/CityLink";
 
 import { useState } from "react";
 import Link from "next/link";
-import { Comments } from "../Comments";
 import { PostActions } from "../posts/PostActions";
 import { PostPoll } from "../posts/PostPoll";
 import { PostMenu } from "./PostMenu";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { PostAuthorLabel } from "../posts/PostAuthorLabel";
 import type { MyPost } from "./types";
-import type { LocalComment } from "../../data/local-store";
-import { editSharedComment, setLocalPinned } from "../../data/local-store";
+import { setLocalPinned } from "../../data/local-store";
 
 type ProfilePostCardProps = {
   post: MyPost;
@@ -23,8 +21,6 @@ type ProfilePostCardProps = {
   onSave: (id: number) => boolean;
   onDelete: (id: number) => boolean;
   onEdit: (id: number, text: string) => boolean;
-  onAddComment: (id: number, text: string, isAnonymous: boolean, parentId?: string) => Promise<boolean>;
-  onDeleteComment: (id: number, index: number, expectedComments: readonly LocalComment[]) => boolean | Promise<boolean>;
 };
 
 
@@ -35,12 +31,9 @@ export function ProfilePostCard({
   onSave,
   onDelete,
   onEdit,
-  onAddComment,
-  onDeleteComment,
 }: ProfilePostCardProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(post.text);
-  const [showComments, setShowComments] = useState(false);
 
   const canSave = draft.length <= 500 && (draft.trim().length > 0 || Boolean(post.image || post.poll));
 
@@ -104,22 +97,10 @@ export function ProfilePostCard({
         commentCount={post.comments.length}
         onLike={() => onLike(post.id)}
         onSave={() => onSave(post.id)}
-        onToggleComments={() => setShowComments((v) => !v)}
-        commentsOpen={showComments}
+        commentsHref={`/post/${post.id}#post-comments`}
         menu={<PostMenu shareUrl={`/post/${post.id}`} onEdit={startEdit} onDelete={() => onDelete(post.id)} pinned={post.pinned} onPin={post.named ? () => setLocalPinned(post.id, !post.pinned) : undefined} />}
         separated
       />
-
-      <div hidden={!showComments}>
-        <Comments
-          postId={post.id}
-          comments={post.comments}
-          onAdd={(text, isAnonymous, parentId) => onAddComment(post.id, text, isAnonymous, parentId)}
-          onDelete={(index) => onDeleteComment(post.id, index, post.comments)}
-          onEdit={(commentId, text) => editSharedComment(post.id, commentId, text)}
-          variant="feed"
-        />
-      </div>
     </article>
   );
 }

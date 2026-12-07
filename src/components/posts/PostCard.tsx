@@ -7,7 +7,6 @@ import { deleteSharedPost, useLocalData, type LocalPost } from "../../data/local
 import { PostPoll } from "./PostPoll";
 import { usePostInteractions } from "../../usePostInteractions";
 import { usePostViews } from "../../usePostViews";
-import { Comments } from "../Comments";
 import { PostAuthor } from "./PostAuthor";
 import { PostActions } from "./PostActions";
 import { ViewsCount } from "./ViewsCount";
@@ -30,7 +29,6 @@ const compactCardClass = "[border:var(--borders-thin)_solid_var(--colors-card-bo
 
 export function PostCard({ post, variant, onHashtagClick, onCityClick }: PostCardProps) {
   const router = useRouter();
-  const [showComments, setShowComments] = useState(false);
   const interactions = usePostInteractions(post.id, post);
   const views = usePostViews(post.id);
   const { profile, error } = useLocalData();
@@ -132,8 +130,7 @@ export function PostCard({ post, variant, onHashtagClick, onCityClick }: PostCar
           commentCount={interactions.comments.length}
           onLike={() => saveAction(interactions.toggleLike)}
           onSave={() => saveAction(interactions.toggleSave)}
-          onToggleComments={() => setShowComments((previous) => !previous)}
-          commentsOpen={showComments}
+          commentsHref={`${href}#post-comments`}
           showMore={false}
           separated={featured}
         />
@@ -147,9 +144,6 @@ export function PostCard({ post, variant, onHashtagClick, onCityClick }: PostCar
             onClose={() => setReporting(false)}
           />
         )}
-        <div hidden={!showComments}>
-          <Comments postId={post.id} comments={interactions.comments} onAdd={interactions.addComment} onDelete={interactions.deleteComment} onEdit={interactions.editComment} variant="feed" error={error} />
-        </div>
       </div>
     </article>
   );

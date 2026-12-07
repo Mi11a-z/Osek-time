@@ -236,7 +236,7 @@ export function Comments({ postId, comments, onAdd, onDelete, onEdit, variant, e
             </div>
           </div> : <span className={`${classes.text} min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere]`}>{renderTextWithHashtags(comment.text)}</span>}
           {comment.createdAt && Number.isFinite(comment.createdAt) && Math.abs(comment.createdAt) <= 8640000000000000 && <span className="group/comment-time relative inline-flex shrink-0 cursor-help">
-            <time dateTime={new Date(comment.createdAt).toISOString()} title={new Date(comment.createdAt).toLocaleString("ru-RU", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Almaty" })} className="text-xs text-muted">{relativeTime(comment.createdAt)}</time>
+            <time dateTime={new Date(comment.createdAt).toISOString()} className="text-xs text-muted">{relativeTime(comment.createdAt)}</time>
             <span role="tooltip" className="pointer-events-none absolute left-0 top-full z-30 mt-2 w-max max-w-[min(80vw,20rem)] rounded-lg bg-ink px-3 py-2 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover/comment-time:opacity-100 group-focus-within/comment-time:opacity-100">
               {new Date(comment.createdAt).toLocaleString("ru-RU", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Almaty" })}
             </span>

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import {
   useLocalData, toggleSharedLike, toggleLocalSaved,
-  deleteSharedPost, editSharedPost, addSharedComment, deleteSharedComment,
+  deleteSharedPost, editSharedPost,
   saveLocalProfile, saveLocalAvatar,
 } from "../../data/local-store";
 import { AuthForm } from "../auth/AuthForm";
@@ -164,7 +164,6 @@ export function ProfileView() {
               <ProfilePostCard
                 key={post.id} post={post} onLike={toggleSharedLike} onSave={toggleLocalSaved}
                 onDelete={deleteSharedPost} onEdit={editSharedPost}
-                onAddComment={addSharedComment} onDeleteComment={deleteSharedComment}
               />
             )) : profilePosts.map((post) => <PostCard key={post.id} post={post} variant={post.image ? "photo" : "short"} />)}
           </section>
