@@ -9,12 +9,13 @@ export async function GET(request: Request) {
   try {
     const prisma = getPrisma();
     const viewer = await currentUser(request);
-    const posts = await prisma.post.findMany({
+    const [posts, savedRows] = await Promise.all([prisma.post.findMany({
       where: { isHidden: false },
       orderBy: { createdAt: "desc" },
       include: postInclude,
-    });
-    return apiJson(request, posts.map((post) => serializePost(post, viewer)));
+    }), viewer ? prisma.savedPost.findMany({ where: { userId: viewer.id }, select: { postId: true } }) : Promise.resolve([])]);
+    const savedIds = new Set(savedRows.map((row) => Number(row.postId)));
+    return apiJson(request, posts.map((post) => serializePost(post, viewer, savedIds.has(Number(post.id)))));
   } catch (error) {
     return apiError(request, error, "Не удалось загрузить публикации из общей базы.");
   }

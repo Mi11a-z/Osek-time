@@ -9,11 +9,12 @@ export const postInclude = {
   },
   likes: { select: { user: { select: { username: true } } } },
   pollBallots: { select: { userId: true, choices: true } },
+  _count: { select: { views: true } },
 } satisfies Prisma.PostInclude;
 
 export type PostWithRelations = Prisma.PostGetPayload<{ include: typeof postInclude }>;
 
-export function serializePost(post: PostWithRelations, viewer?: Pick<User, "id" | "username" | "role"> | null) {
+export function serializePost(post: PostWithRelations, viewer?: Pick<User, "id" | "username" | "role"> | null, saved = false) {
   const viewerUsername = viewer?.username;
   const staff = viewer?.role === "ADMIN" || viewer?.role === "MODERATOR";
   const revealAuthor = !post.isAnonymous || staff || post.authorId === viewer?.id;
@@ -43,11 +44,13 @@ export function serializePost(post: PostWithRelations, viewer?: Pick<User, "id" 
     imageAlt: post.imageAlt ?? undefined,
     poll: poll ? pollResults(poll, post.pollBallots, viewer?.id) : undefined,
     likes: post.likesCount,
+    views: post._count.views,
     comments,
     legacyAnonymousComments: [],
     isOwn: Boolean(viewer && viewer.id === post.authorId),
     liked: Boolean(viewerUsername && post.likes.some((like) => like.user.username === viewerUsername)),
-    saved: false,
+    saved,
+    pinned: post.isPinned,
     myCommentIndexes: post.comments.flatMap((comment, index) => comment.author.username === viewerUsername ? [index] : []),
   };
 }

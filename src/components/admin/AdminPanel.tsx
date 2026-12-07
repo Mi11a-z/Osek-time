@@ -7,7 +7,7 @@ import { sharedApiRequest } from '@/src/lib/shared-api';
 import { useEffect, useState, useMemo } from "react";
 import { BackHeader } from "../ui/BackHeader";
 import { useLocalData, type LocalPost } from "../../data/local-store";
-import { posts as samplePosts, type Post } from "../../data/posts";
+import type { Post } from "../../data/posts";
 import {
   blockUser,
   dismissReport,
@@ -78,10 +78,7 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
       .catch(() => { if (!cancelled) setUserStatsError(true); });
     return () => { cancelled = true; };
   }, [ready, role, section]);
-  const allPosts = useMemo(() => [
-    ...samplePosts.filter((post) => !localData.posts.some((localPost) => localPost.id === post.id)),
-    ...localData.posts,
-  ], [localData.posts]);
+  const allPosts = useMemo(() => localData.posts, [localData.posts]);
 
   const newReports = reports.filter((r) => r.status === "new");
   const doneReports = reports.filter((r) => r.status !== "new");

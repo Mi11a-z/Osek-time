@@ -51,8 +51,69 @@ model User {
   blocksReceived DirectBlock[] @relation("Blocked")
   messageReports DirectMessageReport[] @relation("MessageReporter")
   recoveryTokens RecoveryToken[]
+  following Follow[] @relation("FollowSource")
+  followers Follow[] @relation("FollowTarget")
+  savedPosts SavedPost[]
+  postViews PostView[]
+  preferences UserPreferences?
+  moderationEvents ModerationEvent[] @relation("ModerationActor")
 }
 
+model Follow {
+  followerId String
+  followedId String
+  createdAt DateTime @default(now())
+  follower User @relation("FollowSource", fields: [followerId], references: [id], onDelete: Cascade)
+  followed User @relation("FollowTarget", fields: [followedId], references: [id], onDelete: Cascade)
+  @@id([followerId, followedId])
+  @@index([followedId, createdAt])
+}
+
+model SavedPost {
+  userId    String
+  postId    BigInt   @db.UnsignedBigInt
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  @@id([userId, postId])
+  @@index([postId])
+}
+
+model PostView {
+  userId    String
+  postId    BigInt   @db.UnsignedBigInt
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  @@id([userId, postId])
+  @@index([postId])
+}
+
+model UserPreferences {
+  userId String @id
+  theme String @default("light") @db.VarChar(8)
+  searchHistory Json?
+  seenCommentIds Json?
+  updatedAt DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ModerationEvent {
+  id String @id @default(cuid())
+  actorId String
+  action String @db.VarChar(40)
+  targetId String? @db.VarChar(100)
+  targetLabel String? @db.VarChar(100)
+  postId BigInt? @db.UnsignedBigInt
+  reportId String? @db.VarChar(30)
+  reason String? @db.VarChar(100)
+  postText String? @db.Text
+  description String @db.VarChar(500)
+  createdAt DateTime @default(now())
+  actor User @relation("ModerationActor", fields: [actorId], references: [id], onDelete: Cascade)
+  @@index([createdAt])
+  @@index([action, createdAt])
+}
 model RecoveryToken {
   tokenHash String @id @db.Char(64)
   userId String
@@ -146,6 +207,7 @@ model Post {
   poll        Json?
   isAnonymous Boolean  @default(false)
   isHidden    Boolean  @default(false)
+  isPinned    Boolean  @default(false)
   hiddenById  String?
   likesCount  Int      @default(0)
   createdAt   DateTime @default(now())
@@ -155,6 +217,8 @@ model Post {
   likes    Like[]
   reports  Report[]
   pollBallots PollBallot[]
+  savedBy SavedPost[]
+  views PostView[]
 
   @@index([createdAt])
   @@index([city, createdAt])
@@ -206,6 +270,7 @@ model Report {
   postId     BigInt       @db.UnsignedBigInt
   reporterId String
   reason     String       @db.VarChar(100)
+  details    String       @default("") @db.VarChar(300)
   status     ReportStatus @default(NEW)
   createdAt  DateTime     @default(now())
 

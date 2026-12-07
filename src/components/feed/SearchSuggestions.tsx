@@ -4,14 +4,18 @@ import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocalData } from "../../data/local-store";
 import { matchesCitySearch, normalizeCity } from "../../data/city-search";
-import { addSearchHistory, parseSearchHistory, SEARCH_HISTORY_KEY, type SearchHistoryEntry } from "../../data/search-history";
+import { addSearchHistory, parseSearchHistory, type SearchHistoryEntry } from "../../data/search-history";
 import { useModeration } from "../../moderation";
+import { sharedApiRequest } from "../../lib/shared-api";
 import { AuthorAvatar } from "../posts/AuthorAvatar";
 import { Icon } from "../ui/Icon";
 
 type Suggestion = { key: string; kind: "user" | "city" | "post" | "tag" | "history"; label: string; detail?: string; avatar?: string; href?: string; value?: string; username?: string; postId?: number };
 type Props = { className: string; value: string; onChange: (value: string) => void; cities: string[]; onCitySelect: (city: string) => void };
-const readHistory = () => { try { return parseSearchHistory(window.localStorage.getItem(SEARCH_HISTORY_KEY)); } catch { return []; } };
+const readHistory = async () => {
+  const result = await sharedApiRequest<{ searchHistory: SearchHistoryEntry[] }>("/api/preferences");
+  return parseSearchHistory(JSON.stringify(result.searchHistory));
+};
 
 export function SearchSuggestions({ className, value, onChange, cities, onCitySelect }: Props) {
   const local = useLocalData();
@@ -59,9 +63,9 @@ export function SearchSuggestions({ className, value, onChange, cities, onCitySe
   const expanded = open && (searching || history.length > 0);
 
   function remember(entry: SearchHistoryEntry) {
-    const next = addSearchHistory(readHistory(), entry);
+    const next = addSearchHistory(history, entry);
     setHistory(next);
-    try { window.localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(next)); } catch { /* Search remains usable without local storage. */ }
+    void sharedApiRequest("/api/preferences", { method: "PATCH", body: JSON.stringify({ searchHistory: next }) }).catch(() => undefined);
   }
   function select(item: Suggestion) {
     if (item.kind === "user" && item.username) remember({ kind: "user", username: item.username });
@@ -75,8 +79,8 @@ export function SearchSuggestions({ className, value, onChange, cities, onCitySe
     else if (item.value) onChange(item.value);
   }
   function clearHistory() {
-    try { window.localStorage.removeItem(SEARCH_HISTORY_KEY); } catch { /* Ignore unavailable local storage. */ }
     setHistory([]); setActive(-1);
+    void sharedApiRequest("/api/preferences", { method: "PATCH", body: JSON.stringify({ searchHistory: [] }) }).catch(() => undefined);
   }
 
   return <div className={`relative ${className}`} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
@@ -84,7 +88,7 @@ export function SearchSuggestions({ className, value, onChange, cities, onCitySe
     <input type="search" role="combobox" aria-autocomplete="list" aria-expanded={expanded} aria-controls={expanded ? id : undefined} aria-activedescendant={expanded && active >= 0 && active < items.length ? `${id}-${active}` : undefined}
       aria-label="Поиск публикаций, пользователей, городов и хэштегов" autoComplete="off" value={value} maxLength={100}
       placeholder="Посты, люди, города, #хэштеги…" className="w-full min-w-0 border-0 bg-transparent p-0 text-ink outline-none placeholder:text-muted max-[480px]:text-sm"
-      onFocus={() => { setHistory(readHistory()); setOpen(true); }}
+      onFocus={() => { setOpen(true); void readHistory().then(setHistory).catch(() => setHistory([])); }}
       onChange={(event) => { onChange(event.target.value); setActive(-1); setOpen(true); }}
       onKeyDown={(event) => {
         if (event.key === "Escape") { setOpen(false); setActive(-1); }
@@ -92,7 +96,7 @@ export function SearchSuggestions({ className, value, onChange, cities, onCitySe
         if (event.key === "Enter") { event.preventDefault(); if (expanded && items[active]) select(items[active]); else { if (raw) remember({ kind: "query", value: raw }); setOpen(false); setActive(-1); } }
       }} />
     {expanded && <div className="absolute left-0 right-0 top-full z-40 mt-2 max-h-[min(480px,60dvh)] overflow-y-auto rounded-[var(--radii-panel)] border border-line bg-surface shadow-xl">
-      {!searching && <div className="flex items-center justify-between px-4 pt-3"><span className="text-xs font-semibold text-muted">История сохраняется в этом браузере</span><button type="button" onClick={clearHistory} className="text-xs text-coral-deep hover:underline">Очистить</button></div>}
+      {!searching && <div className="flex items-center justify-between px-4 pt-3"><span className="text-xs font-semibold text-muted">История аккаунта</span><button type="button" onClick={clearHistory} className="text-xs text-coral-deep hover:underline">Очистить</button></div>}
       <ul id={id} role="listbox" aria-label="Подсказки поиска" className="m-0 list-none p-0">
         {groups.filter((group) => group.items.length > 0).map((group) => <li key={group.label} role="presentation">
           <div className="px-4 pb-1 pt-3 text-xs font-bold uppercase tracking-wide text-muted">{group.label}</div>

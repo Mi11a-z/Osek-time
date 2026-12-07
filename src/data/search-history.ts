@@ -1,4 +1,3 @@
-export const SEARCH_HISTORY_KEY = "osek-search-history-v1";
 export const MAX_SEARCH_HISTORY = 6;
 export type SearchHistoryEntry = { kind: "query"; value: string } | { kind: "user"; username: string } | { kind: "tag"; value: string } | { kind: "city"; value: string } | { kind: "post"; id: number };
 

@@ -15,7 +15,7 @@ export async function GET(request: Request) {
       postAuthor: report.post.isAnonymous ? "Аноним" : report.post.author.displayName || report.post.author.username,
       authorId: report.post.isAnonymous ? null : report.post.author.username,
       accountUsername: report.post.isAnonymous ? undefined : report.post.author.username,
-      reason: report.reason, details: "", reporter: report.reporter.username,
+      reason: report.reason, details: report.details, reporter: report.reporter.username,
       createdAt: report.createdAt.getTime(), status: report.status === "NEW" ? "new" : "resolved",
       resolution: report.status === "NEW" ? undefined : "Рассмотрено администратором",
     })) });

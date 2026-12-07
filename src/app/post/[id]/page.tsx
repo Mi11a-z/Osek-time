@@ -1,15 +1,8 @@
 import { Suspense } from "react";
 import { PostDetail } from "../../../components/posts/PostDetail";
-import { posts } from "../../../data/posts";
 import LoadingPost from "./loading";
 
 type PostPageProps = { params: Promise<{ id: string }> };
-
-// Эти примеры нужны для проверки и предварительной сборки Cache Components.
-// Новые локальные ID также доступны: поиск записи выполняется в браузере.
-export function generateStaticParams() {
-  return posts.map((post) => ({ id: String(post.id) }));
-}
 
 async function ResolvedPost({ params }: PostPageProps) {
   const { id } = await params;

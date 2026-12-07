@@ -7,7 +7,7 @@ type ProfilePostComposerProps = {
   onPublish: (text: string, image?: string) => boolean;
 };
 
-// Сжимаем фото, чтобы оно поместилось в localStorage
+// Сжимаем фото перед отправкой в API и сохранением в MySQL.
 function readImage(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

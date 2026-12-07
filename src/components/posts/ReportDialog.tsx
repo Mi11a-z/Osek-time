@@ -33,7 +33,7 @@ export function ReportDialog({ post, onClose }: ReportDialogProps) {
     setSending(true);
     setError("");
     try {
-      const created = await sharedApiRequest<{ id: string }>("/api/reports", { method: "POST", body: JSON.stringify({ postId: post.postId, reason }) });
+      const created = await sharedApiRequest<{ id: string }>("/api/reports", { method: "POST", body: JSON.stringify({ postId: post.postId, reason, details: details.trim() }) });
       addReport({ ...post, reason, details: details.trim() }, created.id);
       setSent(true);
     } catch (cause) {

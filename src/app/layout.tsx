@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { designVariables } from "../config/design";
 import { ThemeProvider } from "../components/theme/ThemeProvider";
+import { LegacyBrowserDataCleanup } from "../components/data/LegacyBrowserDataCleanup";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ru" style={designVariables}>
-      <body><ThemeProvider>{children}</ThemeProvider></body>
+      <body><LegacyBrowserDataCleanup /><ThemeProvider>{children}</ThemeProvider></body>
     </html>
   );
 }

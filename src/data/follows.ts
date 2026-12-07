@@ -1,68 +1,76 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { sharedApiRequest } from "../lib/shared-api";
 
 export type FollowGraph = Record<string, string[]>;
 
-const STORAGE_KEY = "osek-follow-graph-v1";
 const EMPTY_FOLLOW_GRAPH: FollowGraph = {};
-let graph: FollowGraph = {};
+let graph: FollowGraph = EMPTY_FOLLOW_GRAPH;
 let loaded = false;
+let loading = false;
+let refreshPending = false;
+let mutationVersion = 0;
 const listeners = new Set<() => void>();
 
-function loadGraph() {
-  if (typeof window === "undefined") return graph;
+function emit() { listeners.forEach((listener) => listener()); }
 
+async function loadGraph(force = false) {
+  if (typeof window === "undefined") return;
+  if (loading) { if (force) refreshPending = true; return; }
+  if (loaded && !force) return;
+  loading = true;
+  const version = mutationVersion;
   try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}");
-    graph = parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? Object.fromEntries(Object.entries(parsed).filter((entry): entry is [string, string[]] => Array.isArray(entry[1]) && entry[1].every((value) => typeof value === "string")))
-      : {};
+    const result = await sharedApiRequest<{ graph: FollowGraph }>("/api/follows");
+    if (version === mutationVersion) {
+      graph = result.graph && typeof result.graph === "object" ? result.graph : {};
+      loaded = true;
+      emit();
+    }
   } catch {
-    graph = {};
+    if (version === mutationVersion) { loaded = true; emit(); }
+  } finally {
+    loading = false;
+    if (refreshPending) { refreshPending = false; void loadGraph(true); }
   }
-
-  loaded = true;
-  return graph;
 }
 
 function getSnapshot() {
-  return loaded ? graph : typeof window === "undefined" ? graph : loadGraph();
+  if (!loaded && !loading) void loadGraph();
+  return graph;
 }
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === STORAGE_KEY || event.key === null) {
-      loadGraph();
-      listeners.forEach((notify) => notify());
-    }
-  };
-  window.addEventListener("storage", onStorage);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener("storage", onStorage);
-  };
+  void loadGraph(true);
+  return () => { listeners.delete(listener); };
 }
 
 export function setFollowing(source: string, target: string, follow: boolean) {
   const from = source.toLowerCase();
   const to = target.toLowerCase();
-  if (!from || !to || from === to) return;
+  if (!from) { if (typeof window !== "undefined") window.location.assign("/profile"); return; }
+  if (!to || from === to) return;
 
-  const next = new Set(getSnapshot()[from] ?? []);
-  if (follow) next.add(to);
-  else next.delete(to);
+  const previous = graph;
+  const next = new Set(graph[from] ?? []);
+  if (follow) next.add(to); else next.delete(to);
+  const version = ++mutationVersion;
   graph = { ...graph, [from]: [...next] };
   loaded = true;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(graph));
-  } catch { /* Keep current-tab state if storage is unavailable. */ }
-  listeners.forEach((listener) => listener());
+  emit();
+
+  void sharedApiRequest("/api/follows", { method: "POST", body: JSON.stringify({ username: to, follow }) })
+    .then(() => { void loadGraph(true); })
+    .catch((error) => {
+      if (version === mutationVersion) { graph = previous; emit(); }
+      if (typeof window !== "undefined") window.alert(error instanceof Error ? error.message : "Не удалось обновить подписку.");
+    });
 }
 
 export function useFollowGraph() {
-  return useSyncExternalStore<FollowGraph>(subscribe, getSnapshot, () => EMPTY_FOLLOW_GRAPH);
+  return useSyncExternalStore(subscribe, getSnapshot, () => EMPTY_FOLLOW_GRAPH);
 }
 
 export function followersOf(value: FollowGraph, username: string) {

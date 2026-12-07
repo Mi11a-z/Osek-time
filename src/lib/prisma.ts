@@ -20,7 +20,9 @@ export function getPrisma(): PrismaClient {
   if (!url.hostname || !database) throw new Error("DATABASE_URL must include a host and database name.");
 
   const adapter = new PrismaMariaDb({
-    host: url.hostname,
+    // On Windows, `localhost` may resolve to ::1 while MySQL is listening only
+    // on IPv4. Use the IPv4 loopback explicitly for the local database.
+    host: url.hostname === "localhost" ? "127.0.0.1" : url.hostname,
     port: url.port ? Number(url.port) : 3306,
     user: decodeURIComponent(url.username),
     password: decodeURIComponent(url.password),

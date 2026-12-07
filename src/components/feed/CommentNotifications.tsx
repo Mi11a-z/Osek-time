@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useLocalData } from "../../data/local-store";
-
-const SEEN_KEY = "osek-seen-comment-notifications";
+import { sharedApiRequest } from "../../lib/shared-api";
 
 export function CommentNotifications() {
   const { ready, posts, profile } = useLocalData();
@@ -12,14 +11,12 @@ export function CommentNotifications() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      try {
-        const value: unknown = JSON.parse(window.localStorage.getItem(SEEN_KEY) ?? "[]");
-        if (Array.isArray(value) && value.every((item) => typeof item === "string")) setSeen(value);
-      } catch { /* start with no read notifications */ }
-      setLoaded(true);
-    }, 0);
-    return () => window.clearTimeout(timer);
+    let cancelled = false;
+    void sharedApiRequest<{ seenCommentIds: string[] }>("/api/preferences")
+      .then((value) => { if (!cancelled) setSeen(value.seenCommentIds); })
+      .catch(() => { if (!cancelled) setSeen([]); })
+      .finally(() => { if (!cancelled) setLoaded(true); });
+    return () => { cancelled = true; };
   }, []);
 
   if (!ready || !loaded) return null;
@@ -33,7 +30,7 @@ export function CommentNotifications() {
   function markRead() {
     const next = [...new Set(seen.concat(notifications.map((item) => item.id)))];
     setSeen(next);
-    try { window.localStorage.setItem(SEEN_KEY, JSON.stringify(next)); } catch { /* уведомления остаются видимыми */ }
+    void sharedApiRequest("/api/preferences", { method: "PATCH", body: JSON.stringify({ seenCommentIds: next.slice(-500) }) }).catch(() => undefined);
   }
 
   return <section aria-label="Уведомления о комментариях" className="mb-4 rounded-[var(--radii-panel)] border border-line bg-surface p-4">

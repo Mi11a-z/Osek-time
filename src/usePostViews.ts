@@ -1,39 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useLocalData, syncSharedPosts } from "./data/local-store";
+import { sharedApiRequest } from "./lib/shared-api";
 
-const STORAGE_KEY = "osek-post-views";
-
-function readAll(): Record<string, number> {
-    try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}");
-    } catch {
-        return {};
-    }
-}
-
-// countView = true только на странице самого поста
 export function usePostViews(postId: number, countView = false) {
-    const [views, setViews] = useState(0);
+  const { posts } = useLocalData();
+  const post = posts.find((entry) => entry.id === postId);
 
-    useEffect(() => {
-        const all = readAll();
-        const sessionKey = `osek-viewed-${postId}`;
+  useEffect(() => {
+    if (!countView || !post) return;
+    void sharedApiRequest(`/api/posts/${postId}/views`, { method: "POST", body: "{}" })
+      .then(syncSharedPosts)
+      .catch(() => undefined);
+  }, [postId, countView, Boolean(post)]);
 
-        if (countView) {
-            try {
-                if (!sessionStorage.getItem(sessionKey)) {
-                    all[postId] = (all[postId] ?? 0) + 1;
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
-                    sessionStorage.setItem(sessionKey, "1");
-                }
-            } catch {
-                /* хранилище недоступно — просто не считаем */
-            }
-        }
-
-        setViews(all[postId] ?? 0);
-    }, [postId, countView]);
-
-    return views;
+  return post?.views ?? 0;
 }
