@@ -42,6 +42,63 @@ model User {
   reports  Report[]
   sessions Session[]
   pollBallots PollBallot[]
+  conversationsA DirectConversation[] @relation("ConversationA")
+  conversationsB DirectConversation[] @relation("ConversationB")
+  sentMessages DirectMessage[] @relation("MessageSender")
+  blocksMade DirectBlock[] @relation("Blocker")
+  blocksReceived DirectBlock[] @relation("Blocked")
+  messageReports DirectMessageReport[] @relation("MessageReporter")
+}
+
+model DirectConversation {
+  id String @id @default(cuid())
+  userAId String
+  userBId String
+  updatedAt DateTime @default(now())
+  userA User @relation("ConversationA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB User @relation("ConversationB", fields: [userBId], references: [id], onDelete: Cascade)
+  messages DirectMessage[]
+  @@unique([userAId, userBId])
+  @@index([userAId, updatedAt])
+  @@index([userBId, updatedAt])
+}
+
+model DirectMessage {
+  id String @id @default(cuid())
+  conversationId String
+  senderId String
+  clientId String @db.VarChar(36)
+  content String @db.Text
+  createdAt DateTime @default(now())
+  readAt DateTime?
+  conversation DirectConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender User @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  reports DirectMessageReport[]
+  @@unique([senderId, clientId])
+  @@index([conversationId, createdAt, id])
+  @@index([conversationId, readAt, senderId])
+}
+
+model DirectBlock {
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+  blocker User @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+model DirectMessageReport {
+  id String @id @default(cuid())
+  messageId String
+  reporterId String
+  reason String @db.VarChar(500)
+  createdAt DateTime @default(now())
+  message DirectMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  reporter User @relation("MessageReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  @@unique([messageId, reporterId])
+  @@index([createdAt])
 }
 
 model Session {

@@ -7,6 +7,7 @@ import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { useLocalData } from "../../data/local-store";
 import { FeedTabs, type FeedMode } from "./FeedTabs";
 import { useTheme } from "../theme/ThemeProvider";
+import { MessagesLink } from "../messages/MessagesLink";
 
 export type NavTab = "Лента" | "Популярное" | "Сохранённое" | "Профиль";
 
@@ -36,7 +37,9 @@ export function FeedHeader({
         </div>
       ) : <div aria-hidden="true" />}
 
+      {activeNav === "Профиль" && <div className="justify-self-end max-[640px]:col-start-3 max-[640px]:row-start-1"><MessagesLink /></div>}
       {activeNav !== "Профиль" && <div className="flex items-center gap-3 max-[1000px]:gap-2 max-[640px]:col-start-3 max-[640px]:row-start-1 max-[480px]:gap-1.5">
+        <MessagesLink />
         <button
           type="button"
           onClick={toggleTheme}

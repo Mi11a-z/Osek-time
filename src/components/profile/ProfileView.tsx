@@ -128,6 +128,7 @@ export function ProfileView() {
   return (
     <main className="mx-auto [max-width:var(--layout-profile-max-width)] [padding:var(--layout-profile-padding)]">
       <FeedHeader activeNav="Профиль" />
+      {ready && (moderation.role === "admin" || moderation.role === "moderator") && <Link href="/admin/message-reports" className="mb-4 inline-block text-sm text-muted hover:text-coral-deep">Жалобы на сообщения</Link>}
       {!ready || !moderation.ready ? <p role="status" className="py-[50px] text-center text-muted">Загружаем профиль…</p> : (
         <>
           <ProfileHeader user={user} avatar={avatar} onAvatarChange={handleAvatar} stats={stats} onEdit={() => setEditingProfile(true)} onLogout={() => { void logout().catch(() => setAvatarError("Не удалось выйти. Повторите попытку.")); }} isAdmin={isAdmin} onLeaveModeration={moderation.role === "moderator" ? () => setRole("user") : undefined} onShowFollowing={() => setFollowList("following")} onShowFollowers={() => setFollowList("followers")} />
