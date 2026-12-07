@@ -1,7 +1,6 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { refreshSession, getSessionUser } from "../../data/local-store";
 import { sharedApiRequest } from "../../lib/shared-api";
 
 type Theme = "light" | "dark";
@@ -14,10 +13,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    void refreshSession().then(async () => {
-      const user = getSessionUser();
-      if (!user) return;
-      const preferences = await sharedApiRequest<{ theme: Theme }>("/api/preferences");
+    void sharedApiRequest<{ theme: Theme }>("/api/preferences").then((preferences) => {
       if (!cancelled) {
         document.documentElement.dataset.theme = preferences.theme;
         setTheme(preferences.theme);
@@ -30,7 +26,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const next: Theme = theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
     setTheme(next);
-    if (getSessionUser()) void sharedApiRequest("/api/preferences", { method: "PATCH", body: JSON.stringify({ theme: next }) }).catch(() => undefined);
+    void sharedApiRequest("/api/preferences", { method: "PATCH", body: JSON.stringify({ theme: next }) }).catch(() => undefined);
   }
 
   return <ThemeContext.Provider value={{ theme, toggleTheme }}>{children}</ThemeContext.Provider>;

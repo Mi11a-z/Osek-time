@@ -9,6 +9,7 @@ export type { LocalComment, LocalPost, LocalProfile, LocalSnapshot } from "./loc
 const guestProfile: LocalProfile = { name: "", username: "", city: "", country: "", bio: "" };
 let serverUser: AuthUser | null = null;
 let sessionGeneration = 0;
+let sessionLoaded = false;
 let snapshot: LocalSnapshot = EMPTY_LOCAL_SNAPSHOT;
 const listeners = new Set<() => void>();
 let subscribers = 0;
@@ -43,6 +44,7 @@ export async function refreshSession() {
   const generation = sessionGeneration;
   const { user } = await sharedApiRequest<{ user: AuthUser | null }>("/api/auth/me");
   if (generation !== sessionGeneration) return;
+  sessionLoaded = true;
   serverUser = user;
   localStore.setServerIdentity(user ? { name: user.name, username: user.username, city: user.city, country: user.country, bio: user.bio } : guestProfile, user?.avatar ?? null);
 }
@@ -52,6 +54,7 @@ export async function logout() {
   sessionGeneration++;
   await sharedApiRequest("/api/auth/logout", { method: "POST", body: "{}" });
   serverUser = null;
+  sessionLoaded = true;
   localStore.setServerIdentity(guestProfile, null);
   await syncSharedPosts();
 }
@@ -60,7 +63,7 @@ export async function syncSharedPosts() {
   if (sharedSyncInFlight) return;
   sharedSyncInFlight = true;
   try {
-    await refreshSession();
+    if (!sessionLoaded) await refreshSession();
     const generation = sessionGeneration;
     const posts = await sharedApiRequest<LocalPost[]>("/api/posts");
     if (generation === sessionGeneration) localStore.replacePostsFromServer(posts);
@@ -154,16 +157,23 @@ async function updateProfile(data: object) {
   catch (error) { localStore.setExternalError(error instanceof Error ? error.message : "Не удалось сохранить профиль."); return false; }
 }
 
-export function useLocalData() {
-  return useSyncExternalStore((listener) => {
-    const unsubscribe = localStore.subscribe(listener);
-    if (subscribers++ === 0) {
-      void syncSharedPosts();
-      sharedSyncTimer = window.setInterval(() => { void syncSharedPosts(); }, 3_000);
+function subscribeLocalData(listener: () => void) {
+  const unsubscribe = localStore.subscribe(listener);
+  if (subscribers++ === 0) {
+    void syncSharedPosts();
+    sharedSyncTimer = window.setInterval(() => { void syncSharedPosts(); }, 15_000);
+    window.addEventListener("focus", syncSharedPosts);
+  }
+  return () => {
+    unsubscribe();
+    if (--subscribers === 0) {
+      if (sharedSyncTimer !== undefined) window.clearInterval(sharedSyncTimer);
+      sharedSyncTimer = undefined;
+      window.removeEventListener("focus", syncSharedPosts);
     }
-    return () => {
-      unsubscribe();
-      if (--subscribers === 0 && sharedSyncTimer !== undefined) { window.clearInterval(sharedSyncTimer); sharedSyncTimer = undefined; }
-    };
-  }, localStore.getSnapshot, () => EMPTY_LOCAL_SNAPSHOT);
+  };
+}
+
+export function useLocalData() {
+  return useSyncExternalStore(subscribeLocalData, localStore.getSnapshot, () => EMPTY_LOCAL_SNAPSHOT);
 }

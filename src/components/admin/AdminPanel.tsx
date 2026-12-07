@@ -16,7 +16,6 @@ import {
   reportAccountUsername,
   adminPostUsername,
   restorePost,
-  setRole,
   unblockUser,
   useModeration,
   type Report,
@@ -194,10 +193,6 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
 
       <h1 className="m-0 font-display [font-size:var(--font-sizes-profile-name)] [font-weight:var(--font-weights-heavy)]">{sectionTitles[section]}</h1>
       <p className="mt-1.5 text-muted">Жалобы на публикации и управление пользователями.</p>
-      <button type="button" onClick={() => setRole("user")} className={`${pillClass} mt-3 border-line bg-transparent hover:border-coral`}>
-        Выйти из режима админа
-      </button>
-
       <div className="mt-6 grid grid-cols-1 items-start gap-7 lg:grid-cols-[230px_minmax(0,1fr)]">
         <nav className="grid gap-2 sm:grid-cols-2 lg:sticky lg:top-6 lg:grid-cols-1" aria-label="Разделы админ-панели">
           {navigation.map((item) => (
