@@ -18,6 +18,7 @@ import { followersOf, setFollowing, useFollowGraph } from "../../data/follows";
 import { FollowListDialog, type FollowAccount } from "./FollowListDialog";
 import { FeedHeader } from "../feed/FeedHeader";
 import { PostCard } from "../posts/PostCard";
+import { RecoveryEmail } from "./RecoveryEmail";
 import Link from "next/link";
 
 
@@ -132,6 +133,7 @@ export function ProfileView() {
       {!ready || !moderation.ready ? <p role="status" className="py-[50px] text-center text-muted">Загружаем профиль…</p> : (
         <>
           <ProfileHeader user={user} avatar={avatar} onAvatarChange={handleAvatar} stats={stats} onEdit={() => setEditingProfile(true)} onLogout={() => { void logout().catch(() => setAvatarError("Не удалось выйти. Повторите попытку.")); }} isAdmin={isAdmin} onLeaveModeration={moderation.role === "moderator" ? () => setRole("user") : undefined} onShowFollowing={() => setFollowList("following")} onShowFollowers={() => setFollowList("followers")} />
+          <RecoveryEmail />
           {error && <p role="alert" className="mt-4 rounded-xl bg-peach p-4 text-coral-deep">{error}</p>}
           {avatarError && <p role="alert" className="mt-3 text-coral-deep">{avatarError}</p>}
           {readingAvatar && <p role="status" className="mt-3 text-muted">Читаем фото…</p>}

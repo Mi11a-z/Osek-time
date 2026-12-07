@@ -30,7 +30,7 @@ export async function requireUser(request: Request) {
   return user;
 }
 export function publicUser(user: User) {
-  return { id: user.id, username: user.username, name: user.displayName || user.username, city: user.city, country: user.country, bio: user.bio, avatar: user.avatar, role: user.role };
+  return { id: user.id, username: user.username, name: user.displayName || user.username, city: user.city, country: user.country, bio: user.bio, avatar: user.avatar, role: user.role, recoveryEmail: user.recoveryEmail };
 }
 export async function startSession(request: Request, userId: string) {
   const prisma = getPrisma();

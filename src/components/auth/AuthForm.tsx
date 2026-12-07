@@ -37,6 +37,7 @@ export function AuthForm() {
       {message && <p role="status" className="text-sm text-coral-deep">{message}</p>}
       {busy && <WaitingForServer label={register ? "Аккаунт создаётся…" : "Выполняется вход…"} />}
       <button disabled={busy} className="rounded-full bg-coral p-3 font-bold text-on-coral disabled:opacity-50">{busy ? "Подождите…" : register ? "Зарегистрироваться" : "Войти"}</button>
+      {!register && <Link href="/recover" className="text-center text-sm text-muted underline">Забыли пароль?</Link>}
       <button type="button" disabled={busy} onClick={() => { setRegister(!register); setMessage(""); setPassword(""); }} className="text-sm underline">{register ? "Уже есть аккаунт? Войти" : "Создать аккаунт"}</button>
     </form>
     <Link href="/" className="mt-5 block text-sm text-muted">← Вернуться в ленту</Link>

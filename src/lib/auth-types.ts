@@ -7,4 +7,5 @@ export type AuthUser = {
   bio: string;
   avatar: string | null;
   role: "USER" | "MODERATOR" | "ADMIN";
+  recoveryEmail?: string | null;
 };

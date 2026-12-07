@@ -27,6 +27,7 @@ model User {
   username     String    @unique @db.VarChar(32)
   displayName  String    @default("") @db.VarChar(100)
   passwordHash String?   @db.VarChar(255)
+  recoveryEmail String? @unique @db.VarChar(254)
   role         Role      @default(USER)
   status       Status    @default(ACTIVE)
   bannedUntil  DateTime?
@@ -48,6 +49,19 @@ model User {
   blocksMade DirectBlock[] @relation("Blocker")
   blocksReceived DirectBlock[] @relation("Blocked")
   messageReports DirectMessageReport[] @relation("MessageReporter")
+  recoveryTokens RecoveryToken[]
+}
+
+model RecoveryToken {
+  tokenHash String @id @db.Char(64)
+  userId String
+  purpose String @db.VarChar(20)
+  email String @db.VarChar(254)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, purpose])
+  @@index([expiresAt])
 }
 
 model DirectConversation {
