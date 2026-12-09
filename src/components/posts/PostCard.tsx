@@ -21,13 +21,14 @@ type PostCardProps = {
   variant: "featured" | "photo" | "short";
   onHashtagClick?: (tag: string) => void;
   onCityClick?: (city: string) => void;
+  profileLayout?: boolean;
 };
 
 const linkClass = "whitespace-pre-wrap [overflow-wrap:anywhere] text-inherit no-underline focus-visible:[outline:var(--borders-focus)_solid_var(--coral)] focus-visible:outline-offset-4";
 const featuredCardClass = "flex flex-col [padding:var(--cards-featured-padding)] [border:var(--borders-featured)_solid_var(--ink)] max-[1240px]:[padding:var(--cards-featured-padding-at1240)] max-[800px]:[padding:var(--cards-featured-padding-at800)] max-[480px]:[padding:var(--cards-featured-padding-at480)]";
 const compactCardClass = "[border:var(--borders-thin)_solid_var(--colors-card-border)] [padding:var(--cards-compact-padding)] max-[1000px]:[padding:var(--cards-compact-padding-at1000)] max-[800px]:[padding:var(--cards-compact-padding-at800)] max-[480px]:[padding:var(--cards-compact-padding-at480)]";
 
-export function PostCard({ post, variant, onHashtagClick, onCityClick }: PostCardProps) {
+export function PostCard({ post, variant, onHashtagClick, onCityClick, profileLayout = false }: PostCardProps) {
   const router = useRouter();
   const interactions = usePostInteractions(post.id, post);
   const views = usePostViews(post.id);
@@ -68,7 +69,7 @@ export function PostCard({ post, variant, onHashtagClick, onCityClick }: PostCar
 
   return (
     <article
-      className={`min-w-0 cursor-pointer [background:var(--cards-background)] [border-radius:var(--cards-radius)] [transition:box-shadow_var(--motion-transition-duration)_ease] hover:[box-shadow:var(--shadows-card-hover)] motion-reduce:[transition:none] ${featured ? featuredCardClass : compactCardClass}`}
+      className={`min-w-0 cursor-pointer [background:var(--cards-background)] [transition:box-shadow_var(--motion-transition-duration)_ease] hover:[box-shadow:var(--shadows-card-hover)] motion-reduce:[transition:none] ${profileLayout ? "border-solid border-line [padding:var(--cards-profile-padding)] [border-width:var(--borders-thin)] [border-radius:var(--cards-profile-radius)]" : `[border-radius:var(--cards-radius)] ${featured ? featuredCardClass : compactCardClass}`}`}
       onClick={() => router.push(href)}
     >
       <PostAuthor
