@@ -113,6 +113,7 @@ html[data-theme="new-year"] {
 
 html[data-theme="new-year"] body {
   color-scheme: dark;
+  color: #f4f6fc;
   --colors-paper: #0b0f19;
   --colors-ink: #f4f6fc;
   --colors-coral: #ff5e70;
@@ -135,6 +136,13 @@ html[data-theme="new-year"] body {
   --colors-comment-surface: rgb(255 255 255 / 6%);
   --cards-background: rgb(26 34 50 / 97%);
   --color-on-coral: #fff;
+  --paper: #0b0f19;
+  --ink: #f4f6fc;
+  --coral: #ff5e70;
+  --coral-deep: #ff91a0;
+  --muted: #c0c8d7;
+  --line: #39445a;
+  --peach: #342535;
   background:
     radial-gradient(ellipse at 50% 20%, rgb(35 47 72 / 55%), transparent 55%),
     #0b0f19;

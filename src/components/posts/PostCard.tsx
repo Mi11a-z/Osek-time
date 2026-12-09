@@ -69,7 +69,7 @@ export function PostCard({ post, variant, onHashtagClick, onCityClick, profileLa
 
   return (
     <article
-      className={`min-w-0 cursor-pointer [background:var(--cards-background)] [transition:box-shadow_var(--motion-transition-duration)_ease] hover:[box-shadow:var(--shadows-card-hover)] motion-reduce:[transition:none] ${profileLayout ? "border-solid border-line [padding:var(--cards-profile-padding)] [border-width:var(--borders-thin)] [border-radius:var(--cards-profile-radius)]" : `[border-radius:var(--cards-radius)] ${featured ? featuredCardClass : compactCardClass}`}`}
+      className={`min-w-0 cursor-pointer [color:var(--colors-ink)] [background:var(--cards-background)] [transition:box-shadow_var(--motion-transition-duration)_ease] hover:[box-shadow:var(--shadows-card-hover)] motion-reduce:[transition:none] ${profileLayout ? "border-solid border-line [padding:var(--cards-profile-padding)] [border-width:var(--borders-thin)] [border-radius:var(--cards-profile-radius)]" : `[border-radius:var(--cards-radius)] ${featured ? featuredCardClass : compactCardClass}`}`}
       onClick={() => router.push(href)}
     >
       <PostAuthor

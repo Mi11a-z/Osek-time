@@ -22,7 +22,7 @@ export function FeedHeader({
   onFeedModeChange?: (mode: FeedMode) => void;
   onHomeNavigate?: () => void;
 }) {
-  const { theme, toggleTheme } = useTheme();
+  const { theme, toggleTheme, isSaving, preferencesLoaded } = useTheme();
   const { profile, avatar } = useLocalData();
   const themeAction = theme === "light" ? "Включить тёмную тему" : theme === "dark" ? "Включить новогоднюю тему" : "Включить светлую тему";
   const profileName = profile.name || profile.username || "Профиль";
@@ -45,6 +45,8 @@ export function FeedHeader({
         <button
           type="button"
           onClick={toggleTheme}
+          disabled={!preferencesLoaded || isSaving}
+          aria-busy={!preferencesLoaded || isSaving}
           aria-label={themeAction}
           aria-pressed={theme !== "light"}
           title={themeAction}

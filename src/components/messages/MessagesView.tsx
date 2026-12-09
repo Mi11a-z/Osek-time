@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { getLocalSnapshot, useLocalData } from "../../data/local-store";
 import { sharedApiRequest } from "../../lib/shared-api";
 import { AuthorAvatar } from "../posts/AuthorAvatar";
@@ -14,7 +14,20 @@ type Conversation = { recipient: Person; lastMessage: { text: string; own: boole
 
 function time(value: string) {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).format(date) + " UTC";
+  return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" }).format(date);
+}
+
+function dayKey(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? `invalid:${value}` : `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+}
+
+function dayLabel(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const options: Intl.DateTimeFormatOptions = { day: "numeric", month: "long" };
+  if (date.getFullYear() !== new Date().getFullYear()) options.year = "numeric";
+  return new Intl.DateTimeFormat("ru-RU", options).format(date);
 }
 
 export function MessagesView({ username }: { username?: string }) {
@@ -139,7 +152,14 @@ function MessagesContent({ username, ready, viewer }: { username?: string; ready
             <div ref={scrollArea} onScroll={(event) => { const area = event.currentTarget; nearBottom.current = area.scrollHeight - area.scrollTop - area.clientHeight < 120; }} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4" aria-label="Сообщения" aria-live="polite">
               {(older.length ? olderMore : thread.hasMore) && <button type="button" disabled={busy} onClick={() => void loadOlder()} className="block w-full text-center text-sm text-coral-deep hover:underline">Загрузить предыдущие</button>}
               {!messages.length && <p className="py-12 text-center text-sm text-muted">Пока сообщений нет. Начните разговор!</p>}
-              {messages.map((message) => <div key={message.id} className={`flex ${message.own ? "justify-end" : "justify-start"}`}><div className={`max-w-[85%] rounded-2xl px-4 py-3 ${message.own ? "bg-peach text-ink" : "border border-line bg-paper text-ink"}`}><p className="m-0 whitespace-pre-wrap break-words text-sm">{message.text}</p><div className="mt-2 flex flex-wrap items-center justify-end gap-3 text-xs text-muted"><time dateTime={message.createdAt}>{time(message.createdAt)}</time>{message.own && <span>{message.read ? "Прочитано" : "Отправлено"}</span>}{!message.own && <button type="button" onClick={() => { setReportId(message.id); setReason(""); setNotice(""); }} className="hover:text-coral-deep">Пожаловаться</button>}</div></div></div>)}
+              {messages.map((message, index) => {
+                const isNewDay = index === 0 || dayKey(messages[index - 1].createdAt) !== dayKey(message.createdAt);
+                const label = dayLabel(message.createdAt);
+                return <Fragment key={message.id}>
+                  {isNewDay && <div aria-label={`Дата: ${label}`} className="flex items-center gap-3 py-1 text-xs text-muted"><span aria-hidden="true" className="h-px flex-1 bg-line" /><time dateTime={message.createdAt} className="rounded-full border border-line bg-surface px-3 py-1">{label}</time><span aria-hidden="true" className="h-px flex-1 bg-line" /></div>}
+                  <div className={`flex ${message.own ? "justify-end" : "justify-start"}`}><div className={`max-w-[85%] rounded-2xl px-4 py-3 ${message.own ? "bg-peach text-ink" : "border border-line bg-paper text-ink"}`}><p className="m-0 whitespace-pre-wrap break-words text-sm">{message.text}</p><div className="mt-2 flex flex-wrap items-center justify-end gap-3 text-xs text-muted"><time dateTime={message.createdAt}>{time(message.createdAt)}</time>{message.own && <span>{message.read ? "Прочитано" : "Отправлено"}</span>}{!message.own && <button type="button" onClick={() => { setReportId(message.id); setReason(""); setNotice(""); }} className="hover:text-coral-deep">Пожаловаться</button>}</div></div></div>
+                </Fragment>;
+              })}
             </div>
             {reportId && <form onSubmit={report} className="grid gap-2 border-t border-line p-4"><label htmlFor="message-report" className="text-sm font-semibold">Причина жалобы</label><p className="m-0 text-xs text-muted">Модераторы увидят выбранное сообщение и причину жалобы.</p><textarea id="message-report" value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500} rows={2} className="rounded-xl border border-line bg-surface p-3 text-ink" /><div className="flex gap-3"><button disabled={busy || !reason.trim()} className="rounded-full bg-coral px-4 py-2 text-sm font-bold text-on-coral disabled:opacity-50">Отправить жалобу</button><button type="button" onClick={() => setReportId(null)} className="text-sm text-muted">Отмена</button></div></form>}
             <form onSubmit={send} className="border-t border-line p-4"><div className="flex items-end gap-2"><textarea value={draft} onChange={(event) => { setDraft(event.target.value); if (pending.current?.text !== event.target.value.trim()) pending.current = null; }} maxLength={2000} rows={2} disabled={!thread.canSend || busy} aria-label="Текст сообщения" placeholder={thread.blockedByMe ? "Вы заблокировали пользователя" : !thread.canSend ? "Отправка сообщений недоступна" : "Напишите сообщение…"} className="min-w-0 flex-1 resize-y rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink disabled:opacity-60" /><button disabled={!thread.canSend || busy || !draft.trim()} className="rounded-xl bg-coral px-4 py-3 text-sm font-bold text-on-coral disabled:opacity-50">{busy ? "…" : "Отправить"}</button></div><p className="mb-0 mt-1 text-right text-xs text-muted">{draft.length}/2000</p></form>

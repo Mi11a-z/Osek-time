@@ -14,7 +14,7 @@ type FeedTabsProps = {
 
 export function FeedTabs({ active, onChange }: FeedTabsProps) {
   return (
-    <div role="tablist" aria-label="Тип ленты" className="relative left-8 mx-auto grid w-full max-w-[var(--layout-posts-max-width)] grid-cols-2 gap-3 max-[1000px]:left-0 max-[1000px]:max-w-full max-[480px]:gap-2">
+    <div role="tablist" aria-label="Тип ленты" className="relative left-[58px] mx-auto grid w-full max-w-[var(--layout-posts-max-width)] grid-cols-2 gap-3 max-[1000px]:left-0 max-[1000px]:max-w-full max-[480px]:gap-2">
       {tabs.map((tab) => {
         const isActive = tab.id === active;
         return (

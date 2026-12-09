@@ -36,12 +36,11 @@ export async function PATCH(request: Request) {
       data.seenCommentIds = body.seenCommentIds as string[];
     }
     const prisma = getPrisma();
-    const current = await prisma.userPreferences.findUnique({ where: { userId: user.id } });
-    await prisma.userPreferences.upsert({ where: { userId: user.id }, create: { userId: user.id, ...data }, update: data });
+    const saved = await prisma.userPreferences.upsert({ where: { userId: user.id }, create: { userId: user.id, ...data }, update: data });
     return apiJson(request, {
-      theme: data.theme ?? current?.theme ?? defaults.theme,
-      searchHistory: data.searchHistory ?? (Array.isArray(current?.searchHistory) ? current.searchHistory : []),
-      seenCommentIds: data.seenCommentIds ?? (Array.isArray(current?.seenCommentIds) ? current.seenCommentIds : []),
+      theme: saved.theme,
+      searchHistory: Array.isArray(saved.searchHistory) ? saved.searchHistory : [],
+      seenCommentIds: Array.isArray(saved.seenCommentIds) ? saved.seenCommentIds : [],
     });
   } catch (error) { return apiError(request, error, "Не удалось сохранить настройки аккаунта."); }
 }

@@ -34,9 +34,13 @@ export function requireHttps(request: Request) {
 
 export function requireMutation(request: Request) {
   requireHttps(request);
-  if (!allowedOrigin(request.headers.get("origin")) || request.headers.get("x-osek-request") !== "1") {
-    throw new ApiError(403, "Источник запроса не разрешён.");
+  const origin = request.headers.get("origin");
+  // Same-origin GET requests may omit Origin. They still need the custom
+  // header, which browsers require CORS preflight approval to send cross-site.
+  if (!allowedOrigin(origin) && !(origin === null && request.method === "GET")) {
+    throw new ApiError(403, `Адрес «${origin ?? "не передан"}» не разрешён. Откройте «${publicOrigin()}».`);
   }
+  if (request.headers.get("x-osek-request") !== "1") throw new ApiError(403, "Запрос не прошёл проверку защиты. Обновите страницу и повторите попытку.");
   if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") {
     throw new ApiError(415, "Ожидается JSON.");
   }
