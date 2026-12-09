@@ -24,7 +24,7 @@ export async function PATCH(request: Request) {
     if (!isRecord(body)) throw new ApiError(400, "Некорректные настройки.");
     const data: { theme?: string; searchHistory?: object[]; seenCommentIds?: string[] } = {};
     if ("theme" in body) {
-      if (body.theme !== "light" && body.theme !== "dark") throw new ApiError(400, "Неизвестная тема оформления.");
+      if (body.theme !== "light" && body.theme !== "dark" && body.theme !== "new-year") throw new ApiError(400, "Неизвестная тема оформления.");
       data.theme = body.theme;
     }
     if ("searchHistory" in body) {

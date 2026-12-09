@@ -24,7 +24,7 @@ export function FeedHeader({
 }) {
   const { theme, toggleTheme } = useTheme();
   const { profile, avatar } = useLocalData();
-  const themeAction = theme === "dark" ? "Включить светлую тему" : "Включить тёмную тему";
+  const themeAction = theme === "light" ? "Включить тёмную тему" : theme === "dark" ? "Включить новогоднюю тему" : "Включить светлую тему";
   const profileName = profile.name || profile.username || "Профиль";
 
   return (
@@ -46,11 +46,11 @@ export function FeedHeader({
           type="button"
           onClick={toggleTheme}
           aria-label={themeAction}
-          aria-pressed={theme === "dark"}
+          aria-pressed={theme !== "light"}
           title={themeAction}
           className="grid size-14 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-surface text-ink transition-colors hover:border-coral hover:text-coral-deep max-[480px]:size-14"
         >
-          <Icon name={theme === "dark" ? "sun" : "moon"} className="size-5" />
+          <Icon name={theme === "light" ? "moon" : theme === "dark" ? "sun" : "snowflake"} className="size-5" />
         </button>
         <Link
           href="/profile"

@@ -105,3 +105,70 @@ html[data-theme="dark"] body {
   --peach: #3a2b2a;
   background: #111827;
 }
+
+html[data-theme="new-year"] {
+  color-scheme: dark;
+  background: #0b0f19;
+}
+
+html[data-theme="new-year"] body {
+  color-scheme: dark;
+  --colors-paper: #0b0f19;
+  --colors-ink: #f4f6fc;
+  --colors-coral: #ff5e70;
+  --colors-coral-deep: #ff91a0;
+  --colors-muted: #c0c8d7;
+  --colors-line: #39445a;
+  --colors-peach: #342535;
+  --colors-surface: #1a2232;
+  --colors-tag-text: #ffb7c2;
+  --colors-avatar: #303b50;
+  --colors-card-border: #46536c;
+  --colors-input-border: #46536c;
+  --colors-divider: #46536c;
+  --colors-quote-divider: #39445a;
+  --colors-lock: #c0c8d7;
+  --colors-switch-off: #65718a;
+  --colors-cover-middle: #293b61;
+  --colors-input-surface: rgb(13 19 31 / 72%);
+  --colors-cover-glow: rgb(255 255 255 / 12%);
+  --colors-comment-surface: rgb(255 255 255 / 6%);
+  --cards-background: rgb(26 34 50 / 97%);
+  --color-on-coral: #fff;
+  background:
+    radial-gradient(ellipse at 50% 20%, rgb(35 47 72 / 55%), transparent 55%),
+    #0b0f19;
+}
+
+.new-year-decoration { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.new-year-lights { position: absolute; top: 0; left: 0; width: 100%; height: 42px; overflow: visible; }
+.new-year-lights path { fill: none; stroke: rgb(202 210 225 / 70%); stroke-width: 1.4; }
+.new-year-bulb {
+  filter: drop-shadow(0 0 5px currentColor);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: new-year-glow 1.8s ease-in-out infinite;
+}
+.new-year-snow, .new-year-snow::before, .new-year-snow::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background-image:
+    radial-gradient(2px 2px at 34px 54px, rgb(255 255 255 / 78%) 98%, transparent),
+    radial-gradient(2px 2px at 112px 168px, rgb(255 255 255 / 56%) 98%, transparent),
+    radial-gradient(1.5px 1.5px at 196px 98px, rgb(255 255 255 / 66%) 98%, transparent);
+  background-size: 240px 240px;
+  animation: new-year-fall 16s linear infinite;
+}
+.new-year-snow::before { transform: translateY(-120px); opacity: .55; background-size: 190px 200px; animation-duration: 23s; }
+.new-year-snow::after { transform: translateY(-80px); opacity: .35; background-size: 310px 320px; animation-duration: 30s; }
+
+@keyframes new-year-fall { to { background-position: 40px 520px; } }
+@keyframes new-year-glow {
+  0%, 100% { opacity: .5; filter: drop-shadow(0 0 2px currentColor); transform: scale(.88); }
+  45%, 65% { opacity: 1; filter: drop-shadow(0 0 9px currentColor); transform: scale(1.15); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .new-year-bulb, .new-year-snow, .new-year-snow::before, .new-year-snow::after { animation: none; }
+}
