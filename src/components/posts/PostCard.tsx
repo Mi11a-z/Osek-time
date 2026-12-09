@@ -12,7 +12,7 @@ import { PostActions } from "./PostActions";
 import { ViewsCount } from "./ViewsCount";
 import { PostMenu } from "../profile/PostMenu";
 import { ReportDialog } from "./ReportDialog";
-import { blockUser, removePost, useModeration } from "../../moderation";
+import { blockUser, unblockUser, removePost, useModeration } from "../../moderation";
 import { renderTextWithHashtags } from "@/src/hashtag";
 import { sharedApiRequest } from "@/src/lib/shared-api";
 
@@ -37,12 +37,14 @@ export function PostCard({ post, variant, onHashtagClick, onCityClick, profileLa
   const [reporting, setReporting] = useState(false);
   const [actionFailed, setActionFailed] = useState(false);
   const isAdmin = role === "admin";
+  const authorUsername = post.authorUsername || (post.isOwn ? profile.username : "");
   // Сохраняем прежнюю связь собственных публикаций с жалобами и блокировками.
   const authorId = post.named ? (post.isOwn ? profile.name : post.author) : null;
+  const authorBlocked = Boolean(authorUsername && blocked.some((name) => name.toLowerCase() === authorUsername.toLowerCase())) || Boolean(authorId && blocked.some((name) => name.toLowerCase() === authorId.toLowerCase()));
 
 
-  // удалённые посты и посты заблокированных авторов скрываем из ленты
-  if (removed.includes(post.id) || (authorId !== null && blocked.includes(authorId)) || (post.isOwn && (blocked.includes(profile.username) || blocked.includes(profile.name)))) return null;
+  // Бан автора не меняет видимость и авторство уже опубликованных постов.
+  if (removed.includes(post.id)) return null;
 
   function saveAction(action: () => boolean): boolean {
     const saved = action();
@@ -50,7 +52,6 @@ export function PostCard({ post, variant, onHashtagClick, onCityClick, profileLa
     return saved;
   }
 
-  const authorUsername = post.authorUsername || (post.isOwn ? profile.username : "");
   async function runAdminAction(action: string, payload: Record<string, unknown>, localUpdate: () => void) {
     try {
       await sharedApiRequest("/api/admin/moderation", { method: "POST", body: JSON.stringify({ action, ...payload }) });
@@ -92,6 +93,8 @@ export function PostCard({ post, variant, onHashtagClick, onCityClick, profileLa
             deleteLabel={post.isOwn ? "Удалить публикацию" : "Удалить пост (админ)"}
             blockUsername={isAdmin ? authorUsername ?? undefined : undefined}
             onBlockAuthor={isAdmin && authorUsername ? () => blockUser(authorId ?? authorUsername, post.author) : undefined}
+            authorBlocked={authorBlocked}
+            onUnblockAuthor={isAdmin && authorBlocked && authorUsername ? () => void runAdminAction("unblock-user", { username: authorUsername }, () => unblockUser(authorId ?? authorUsername)) : undefined}
           />
         }
       />

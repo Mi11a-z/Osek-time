@@ -106,8 +106,8 @@ export function AccountReports({ username }: { username: string }) {
                     ? <button type="button" onClick={() => restorePost(report.postId)}>Восстановить пост</button>
                     : <button type="button" className="text-coral-deep" onClick={() => removePost(report.postId)}>Удалить пост</button>}
                   {report.authorId && (moderation.blocked.includes(reportAccountUsername(report, local) ?? report.authorId)
-                    ? <button type="button" onClick={() => void sharedApiRequest("/api/admin/moderation", { method: "POST", body: JSON.stringify({ action: "unblock-user", username: reportAccountUsername(report, local) ?? report.authorId }) }).then(() => window.location.reload()).catch((error) => window.alert(error instanceof Error ? error.message : "Не удалось снять блокировку."))}>Разблокировать автора</button>
-                    : <BlockUserButton username={reportAccountUsername(report, local) ?? report.authorId} label="Заблокировать автора" className="text-coral-deep" />)}
+                    ? <button type="button" onClick={() => void sharedApiRequest("/api/admin/moderation", { method: "POST", body: JSON.stringify({ action: "unblock-user", username: reportAccountUsername(report, local) ?? report.authorId }) }).then(() => window.location.reload()).catch((error) => window.alert(error instanceof Error ? error.message : "Не удалось вернуть аккаунт."))}>Вернуть автора</button>
+                    : <BlockUserButton username={reportAccountUsername(report, local) ?? report.authorId} label="Выгнать автора" className="text-coral-deep" />)}
                 </div>}
               </li>
             ))}

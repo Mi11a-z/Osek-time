@@ -41,13 +41,9 @@ function FeedContent({ section }: { section: FeedSection }) {
 
   const { posts, profile, ready: localReady, error } = useLocalData();
   const followGraph = useFollowGraph();
-  const { ready: moderationReady, removed, blocked } = useModeration();
+  const { ready: moderationReady, removed } = useModeration();
 
   const ready = localReady && moderationReady;
-
-  const ownBlocked =
-    blocked.includes(profile.username) ||
-    blocked.includes(profile.name);
 
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -130,8 +126,6 @@ function FeedContent({ section }: { section: FeedSection }) {
     return (
       ready &&
       !removed.includes(post.id) &&
-      !(post.isOwn && ownBlocked) &&
-      !(post.named && blocked.includes(post.author)) &&
       matchesCity &&
       matchesSearch
     );

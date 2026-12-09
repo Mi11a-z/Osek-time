@@ -96,9 +96,7 @@ export function ProfileView() {
 
 
   const availablePosts = posts.filter((post) => (
-    !moderation.removed.includes(post.id) &&
-    !(post.named && moderation.blocked.includes(post.author)) &&
-    !(post.isOwn && isBlocked)
+    !moderation.removed.includes(post.id)
   ));
   const ownPosts = availablePosts.filter((post) => post.isOwn);
   const visiblePosts = [...ownPosts];
@@ -149,7 +147,7 @@ export function ProfileView() {
             </div>
           </section>
           {isBlocked && (
-            <p className="mb-5 rounded-[var(--cards-profile-radius)] border-solid border-coral bg-peach px-5 py-4 text-coral-deep [border-width:var(--borders-thin)]">Ваш аккаунт заблокирован модератором: публиковать новые посты нельзя.</p>
+            <p className="mb-5 rounded-[var(--cards-profile-radius)] border-solid border-coral bg-peach px-5 py-4 text-coral-deep [border-width:var(--borders-thin)]">Ваш аккаунт изгнан модератором: публиковать новые посты нельзя.</p>
           )}
           <section className="grid [gap:var(--profile-posts-gap)]" aria-label={profileTab === "comments" ? "Мои комментарии" : "Публикации профиля"}>
             {profileTab === "comments" ? myComments.length === 0 ? <p className="py-[50px] text-center text-muted">Вы пока не оставляли комментарии.</p> : myComments.map(({ comment, post }) => (

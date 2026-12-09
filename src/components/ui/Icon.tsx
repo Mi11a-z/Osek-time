@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type IconName = "home" | "flame" | "bookmark" | "user" | "globe" | "search" | "pencil" | "lock" | "heart" | "more" | "mask" | "comment" | "sun" | "moon" | "snowflake";
+export type IconName = "home" | "flame" | "bookmark" | "user" | "globe" | "search" | "pencil" | "lock" | "heart" | "more" | "mask" | "comment" | "sun" | "moon" | "snowflake" | "banStamp";
 
 const paths: Record<IconName, ReactNode> = {
   home: <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z" />,
@@ -18,6 +18,7 @@ const paths: Record<IconName, ReactNode> = {
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></>,
   moon: <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5Z" />,
   snowflake: <><path d="M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M12 2l-2 2m2-2 2 2m-2 16-2-2m2 2 2-2M3.34 7l2.73.1m-2.73-.1 1-2.6m14.66 12.7-1 2.6m1-2.6-2.73-.1M3.34 17l2.73-.1m-2.73.1 1 2.6M20.66 7l-2.73.1m2.73-.1-1-2.6" /></>,
+  banStamp: <><circle cx="12" cy="12" r="10" fill="var(--colors-paper)" stroke="var(--colors-coral)" strokeWidth="1.5" /><circle cx="12" cy="12" r="7.4" fill="none" stroke="var(--colors-coral)" strokeWidth=".8" /><path d="M12 5.7c-.7 1.5-2 2-3 1.7-1.2-.3-1.9.5-1.5 1.5.4 1 1.5 1 2.2.4m2.3-3.6c.7 1.5 2 2 3 1.7 1.2-.3 1.9.5 1.5 1.5-.4 1-1.5 1-2.2.4M6.2 12c1.5-.7 2-2 1.7-3m0 9c-.3-1.2.5-1.9 1.5-1.5 1 .4 1 1.5.4 2.2m8-6.7c-1.5-.7-2-2-1.7-3m0 9c.3-1.2-.5-1.9-1.5-1.5-1 .4-1 1.5-.4 2.2M12 18.3c-.7-1.5-2-2-3-1.7-1.2.3-1.9-.5-1.5-1.5.4-1 1.5-1 2.2-.4m2.3 3.6c.7-1.5 2-2 3-1.7 1.2.3 1.9-.5 1.5-1.5-.4-1-1.5-1-2.2-.4" fill="none" stroke="var(--colors-coral)" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" /><path d="m12 9.5 2.5 2.5-2.5 2.5L9.5 12Z" fill="var(--colors-coral)" /></>,
 };
 
 export function Icon({ name, className = "size-[26px]" }: { name: IconName; className?: string }) {

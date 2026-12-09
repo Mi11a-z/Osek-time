@@ -5,4 +5,6 @@ export type PublicUser = {
   city: string;
   country: string;
   bio: string;
+  banned: boolean;
+  bannedUntil?: string | null;
 };

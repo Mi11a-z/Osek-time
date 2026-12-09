@@ -28,7 +28,7 @@ const navigation: { id: AdminSection; label: string; href: string }[] = [
   { id: "overview", label: "Обзор", href: "/admin" },
   { id: "reports", label: "Жалобы", href: "/admin/reports" },
   { id: "removed", label: "Удалённые посты", href: "/admin/posts/removed" },
-  { id: "blocked", label: "Заблокированные", href: "/admin/users/blocked" },
+  { id: "blocked", label: "Изгнанные", href: "/admin/users/blocked" },
   { id: "history", label: "История действий", href: "/admin/history" },
 ];
 
@@ -38,7 +38,7 @@ const sectionTitles: Record<AdminSection, string> = {
   new: "Новые жалобы",
   done: "Обработанные жалобы",
   removed: "Удалённые посты",
-  blocked: "Заблокированные аккаунты",
+  blocked: "Изгнанные аккаунты",
   history: "История действий",
 };
 
@@ -324,7 +324,7 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
                   <Metric label="Новые жалобы" value={dashboardStats?.moderation.newReports ?? "—"} />
                   <Metric label="Всего жалоб" value={dashboardStats?.reports.total ?? "—"} />
                   <Metric label="Скрытых постов" value={dashboardStats?.moderation.hiddenPosts ?? "—"} />
-                  <Metric label="Заблокировано" value={dashboardStats?.moderation.blockedUsers ?? "—"} />
+                  <Metric label="Изгнано" value={dashboardStats?.moderation.blockedUsers ?? "—"} />
                 </div>
               </DashCard>
             </section>
@@ -366,14 +366,14 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
             )
           ) : section === "blocked" ? (
             blocked.length === 0 ? (
-              <p className="py-[50px] text-center text-muted">Заблокированных пользователей нет.</p>
+              <p className="py-[50px] text-center text-muted">Изгнанных пользователей нет.</p>
             ) : (
               <ul className="m-0 grid list-none gap-3 p-0">
                 {bannedUsers.map((account) => (
                   <li key={account.username} className={`flex flex-wrap items-center justify-between gap-3 ${adminCardClass}`}>
                     <div><strong className="block">{account.displayName || account.username} <span className="font-normal text-muted">@{account.username}</span></strong><span className="mt-1 block text-sm text-muted">Причина: {account.reason} · {account.bannedUntil === null ? "Бессрочно" : `до ${formatDate(account.bannedUntil)}`}</span></div>
                     <button type="button" onClick={() => void sharedApiRequest("/api/admin/moderation", { method: "POST", body: JSON.stringify({ action: "unblock-user", username: account.username }) }).then(() => { unblockUser(account.username); window.location.reload(); }).catch((error) => window.alert(error instanceof Error ? error.message : "Не удалось снять блокировку."))} className={`${pillClass} border-line bg-transparent hover:border-coral`}>
-                      Разблокировать
+                      Вернуть аккаунт
                     </button>
                   </li>
                 ))}
@@ -549,7 +549,7 @@ function ReportCard({
           {report.authorId ? report.postAuthor : "Анонимный автор"}
           {account && <span className="ml-2 text-sm font-normal text-muted">@{account.replace(/^@/, "")} · видно администрации и модераторам</span>}
           {!report.authorId && !account && <span className="ml-2 text-sm font-normal text-muted">Данные аккаунта не сохранены</span>}
-          {authorBlocked && <span className="ml-2 text-coral-deep [font-size:var(--font-sizes-meta)]">· заблокирован</span>}
+          {authorBlocked && <span className="ml-2 text-coral-deep [font-size:var(--font-sizes-meta)]">· изгнан</span>}
           {postRemoved && <span className="ml-2 text-coral-deep [font-size:var(--font-sizes-meta)]">· пост удалён</span>}
         </span>
         <span className="mt-1 block [overflow-wrap:anywhere]">{report.postText || "(пост без текста)"}</span>

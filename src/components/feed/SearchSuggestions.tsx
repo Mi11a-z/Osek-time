@@ -40,7 +40,7 @@ export function SearchSuggestions({ className, value, onChange, cities, onCitySe
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [query, searchUsers]);
   const ownBlocked = moderation.blocked.includes(local.profile.username) || moderation.blocked.includes(local.profile.name);
-  const visiblePosts = local.ready && moderation.ready ? local.posts.filter((post) => !moderation.removed.includes(post.id) && !(post.isOwn && ownBlocked) && !(post.named && (moderation.blocked.includes(post.author) || moderation.blocked.includes(post.authorUsername ?? "")))) : [];
+  const visiblePosts = local.ready && moderation.ready ? local.posts.filter((post) => !moderation.removed.includes(post.id)) : [];
   const accounts = new Map<string, Suggestion>();
   const tags = new Map<string, number>();
   const uniqueCities = [...new Map(cities.map((city) => city.trim()).filter(Boolean).map((city) => [normalizeCity(city), city])).values()];

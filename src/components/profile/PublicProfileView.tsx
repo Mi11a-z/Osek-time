@@ -10,6 +10,7 @@ import { followersOf, setFollowing, useFollowGraph } from "../../data/follows";
 import { BackHeader } from "../ui/BackHeader";
 import { PostCard } from "../posts/PostCard";
 import { ProfileAvatar } from "./ProfileAvatar";
+import { Icon } from "../ui/Icon";
 import { FeedHeader } from "../feed/FeedHeader";
 import { renderTextWithHashtags } from "../../hashtag";
 import { FollowListDialog, type FollowAccount } from "./FollowListDialog";
@@ -37,6 +38,11 @@ export function PublicProfileView({ username }: { username: string }) {
   const visiblePosts = authoredPosts.filter((post) => !moderation.removed.includes(post.id))
     .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
   const authorName = author?.displayName || normalized;
+  const banBadgeTitle = author?.banned
+    ? author.bannedUntil
+      ? `Выгнан из казахской степи до ${new Date(author.bannedUntil).toLocaleString("ru-RU", { dateStyle: "long", timeStyle: "short" })}`
+      : "Выгнан из казахской степи бессрочно"
+    : "";
   const viewer = profile.username.toLowerCase();
   const isOwn = Boolean(viewer) && viewer === normalized;
   const following = graph[normalized] ?? [];
@@ -71,7 +77,7 @@ export function PublicProfileView({ username }: { username: string }) {
       </div>
       <div className="flex items-start [gap:var(--profile-hero-gap)] [padding:var(--profile-hero-padding)] max-[650px]:flex-wrap max-[650px]:[padding:var(--profile-hero-padding-at650)]">
         <div className="relative shrink-0 [margin-top:var(--profile-avatar-overlap)]"><ProfileAvatar avatar={author.avatar} name={authorName} /></div>
-        <div className="min-w-0 flex-1 pt-4"><h1 className="m-0 font-display tracking-[-0.02em] [font-size:var(--font-sizes-profile-name)] [font-weight:var(--font-weights-heavy)]">{authorName}</h1><p className="mt-1.5 text-muted">@{normalized} <span aria-hidden="true">·</span> <CityLink city={author.city} />{author.country && `, ${author.country}`}</p>{author.bio && <p className="mt-3.5 whitespace-pre-wrap leading-[1.5] [font-size:var(--font-sizes-body-medium)]">{renderTextWithHashtags(author.bio)}</p>}</div>
+        <div className="min-w-0 flex-1 pt-4"><h1 className="m-0 flex flex-wrap items-center gap-1.5 font-display tracking-[-0.02em] [font-size:var(--font-sizes-profile-name)] [font-weight:var(--font-weights-heavy)]">{authorName}{author.banned && <span role="img" aria-label={banBadgeTitle} title={banBadgeTitle} className="inline-grid size-9 shrink-0 place-items-center"><Icon name="banStamp" className="size-9" /></span>}</h1><p className="mt-1.5 text-muted">@{normalized} <span aria-hidden="true">·</span> <CityLink city={author.city} />{author.country && `, ${author.country}`}</p>{author.bio && <p className="mt-3.5 whitespace-pre-wrap leading-[1.5] [font-size:var(--font-sizes-body-medium)]">{renderTextWithHashtags(author.bio)}</p>}</div>
         <div className="mt-4 flex min-w-40 flex-col items-stretch gap-2 max-[650px]:mt-0 max-[650px]:w-full">
           {isOwn ? <Link href="/profile" className="rounded-full border border-ink px-[22px] py-3 text-center font-bold text-inherit no-underline hover:border-coral">Мой профиль</Link> : <button type="button" onClick={() => setFollowing(viewer, normalized, !isFollowing)} className={`cursor-pointer rounded-full border px-[22px] py-3 font-bold ${isFollowing ? "border-line bg-transparent text-ink hover:border-coral" : "border-coral bg-coral text-on-coral hover:bg-coral-deep"}`}>{isFollowing ? "Отписаться" : "Подписаться"}</button>}
           {!isOwn && <Link href={viewer ? `/messages/${encodeURIComponent(normalized)}` : "/profile"} className="rounded-full border border-ink px-[22px] py-3 text-center font-bold text-inherit no-underline hover:bg-ink hover:text-on-ink">Написать</Link>}

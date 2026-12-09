@@ -11,6 +11,8 @@ type PostMenuProps = {
   onDelete?: () => void;
   onReport?: () => void;
   onBlockAuthor?: () => void; // только для админа
+  onUnblockAuthor?: () => void;
+  authorBlocked?: boolean;
   blockUsername?: string;
   shareUrl?: string;
   deleteLabel?: string;
@@ -22,7 +24,7 @@ type Confirm = "delete" | null;
 
 const itemClass = "block w-full cursor-pointer border-0 bg-transparent px-4 py-2.5 text-left hover:bg-peach";
 
-export function PostMenu({ onEdit, onDelete, onReport, onBlockAuthor, blockUsername, onPin, pinned, shareUrl, deleteLabel = "Удалить", variant = "footer" }: PostMenuProps) {
+export function PostMenu({ onEdit, onDelete, onReport, onBlockAuthor, onUnblockAuthor, authorBlocked = false, blockUsername, onPin, pinned, shareUrl, deleteLabel = "Удалить", variant = "footer" }: PostMenuProps) {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [shareMessage, setShareMessage] = useState("");
@@ -115,11 +117,9 @@ export function PostMenu({ onEdit, onDelete, onReport, onBlockAuthor, blockUsern
                 {deleteLabel}
               </button>
             )}
-            {onBlockAuthor && (
-              <button type="button" role="menuitem" onClick={() => { setOpen(false); setBlocking(true); }} className={`${itemClass} text-coral-deep`}>
-                Заблокировать автора
-              </button>
-            )}
+            {onBlockAuthor && (authorBlocked
+              ? <button type="button" role="menuitem" onClick={() => { setOpen(false); onUnblockAuthor?.(); }} className={`${itemClass} text-coral-deep`}>Вернуть</button>
+              : <button type="button" role="menuitem" onClick={() => { setOpen(false); setBlocking(true); }} className={`${itemClass} text-coral-deep`}>Выгнать</button>)}
           </div>
         )}
       </div>

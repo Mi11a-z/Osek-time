@@ -6,7 +6,7 @@ import { CityLink } from "../posts/CityLink";
 
 import { useState } from "react";
 import Link from "next/link";
-import { useModeration, removePost, blockUser } from "../../moderation";
+import { useModeration, removePost, blockUser, unblockUser } from "../../moderation";
 import { PostMenu } from "../profile/PostMenu";
 import { ReportDialog } from "./ReportDialog";
 import Image from "next/image";
@@ -37,6 +37,7 @@ export function PostDetail({ postId }: { postId: number }) {
   // Сохраняем прежнюю связь собственных публикаций с жалобами и блокировками.
   const authorId = post?.named ? (post.isOwn ? profile.name : post.author) : null;
   const authorUsername = post?.authorUsername || (post?.isOwn ? profile.username : "");
+  const authorBlocked = Boolean(authorUsername && blocked.some((name) => name.toLowerCase() === authorUsername.toLowerCase())) || Boolean(authorId && blocked.some((name) => name.toLowerCase() === authorId.toLowerCase()));
   async function runAdminAction(action: string, payload: Record<string, unknown>, localUpdate: () => void) {
     try {
       await sharedApiRequest("/api/admin/moderation", { method: "POST", body: JSON.stringify({ action, ...payload }) });
@@ -48,7 +49,7 @@ export function PostDetail({ postId }: { postId: number }) {
   }
   const authorHref = post?.named ? post.isOwn ? "/profile" : `/user/${encodeURIComponent(post.authorUsername ?? post.author.toLowerCase())}` : undefined;
   if (!ready || !localReady) return <main className="mx-auto [max-width:var(--layout-post-max-width)] [padding:var(--layout-post-padding)]"><BackHeader prefix="pd" /><p role="status" className="py-8 text-center text-muted">Загружаем публикацию…</p></main>;
-  if (!post || removed.includes(post.id) || (authorId !== null && blocked.includes(authorId)) || (post.isOwn && (blocked.includes(profile.username) || blocked.includes(profile.name)))) {
+  if (!post || removed.includes(post.id)) {
     return <main className="mx-auto max-w-3xl p-6"><BackHeader prefix="pd" />{error && <p role="alert" className="mb-4 text-coral-deep">{error}</p>}<p>Публикация недоступна.</p></main>;
   }
 
@@ -68,7 +69,7 @@ export function PostDetail({ postId }: { postId: number }) {
             <PostAuthorLabel author={post.author} named={post.named} username={post.authorUsername} href={authorHref} className="block [font-weight:var(--font-weights-heavy)] [font-size:var(--font-sizes-title-small)]" />
             <span className="block text-muted [font-size:var(--font-sizes-meta)]"><CityLink city={post.city} /> · <PostTime minutes={post.minutes} createdAt={post.createdAt} /></span>
           </div>
-          <PostMenu variant="header" shareUrl={`/post/${post.id}`} onReport={() => setReporting(true)} onDelete={post.isOwn ? () => deleteSharedPost(post.id) : role === "admin" ? () => void runAdminAction("hide-post", { postId: post.id }, () => removePost(post.id, { authorId, author: post.author, postText: post.text })) : undefined} deleteLabel={post.isOwn ? "Удалить публикацию" : "Удалить пост (админ)"} blockUsername={role === "admin" ? authorUsername ?? undefined : undefined} onBlockAuthor={role === "admin" && authorUsername ? () => blockUser(authorId ?? authorUsername, post.author) : undefined} />
+          <PostMenu variant="header" shareUrl={`/post/${post.id}`} onReport={() => setReporting(true)} onDelete={post.isOwn ? () => deleteSharedPost(post.id) : role === "admin" ? () => void runAdminAction("hide-post", { postId: post.id }, () => removePost(post.id, { authorId, author: post.author, postText: post.text })) : undefined} deleteLabel={post.isOwn ? "Удалить публикацию" : "Удалить пост (админ)"} blockUsername={role === "admin" ? authorUsername ?? undefined : undefined} onBlockAuthor={role === "admin" && authorUsername ? () => blockUser(authorId ?? authorUsername, post.author) : undefined} authorBlocked={authorBlocked} onUnblockAuthor={role === "admin" && authorBlocked && authorUsername ? () => void runAdminAction("unblock-user", { username: authorUsername }, () => unblockUser(authorId ?? authorUsername)) : undefined} />
         </header>
 
         {renderTextWithHashtags(post.text)}

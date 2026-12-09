@@ -1,5 +1,5 @@
 import { apiJson, apiOptions, apiError, readJson, isRecord } from "@/src/lib/api-response";
-import { requireActiveUser } from "@/src/lib/auth";
+import { requireActiveUser, requireUser } from "@/src/lib/auth";
 import { getPrisma } from "@/src/lib/prisma";
 
 type RouteContext = { params: Promise<{ id: string }> };
