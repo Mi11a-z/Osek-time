@@ -68,7 +68,7 @@ export function PostDetail({ postId }: { postId: number }) {
             <PostAuthorLabel author={post.author} named={post.named} username={post.authorUsername} href={authorHref} className="block [font-weight:var(--font-weights-heavy)] [font-size:var(--font-sizes-title-small)]" />
             <span className="block text-muted [font-size:var(--font-sizes-meta)]"><CityLink city={post.city} /> · <PostTime minutes={post.minutes} createdAt={post.createdAt} /></span>
           </div>
-          <PostMenu variant="header" shareUrl={`/post/${post.id}`} onReport={() => setReporting(true)} onDelete={post.isOwn ? () => deleteSharedPost(post.id) : role === "admin" ? () => void runAdminAction("hide-post", { postId: post.id }, () => removePost(post.id, { authorId, author: post.author, postText: post.text })) : undefined} deleteLabel={post.isOwn ? "Удалить публикацию" : "Удалить пост (админ)"} onBlockAuthor={role === "admin" && authorUsername ? () => void runAdminAction("block-user", { username: authorUsername }, () => blockUser(authorId ?? authorUsername, post.author)) : undefined} />
+          <PostMenu variant="header" shareUrl={`/post/${post.id}`} onReport={() => setReporting(true)} onDelete={post.isOwn ? () => deleteSharedPost(post.id) : role === "admin" ? () => void runAdminAction("hide-post", { postId: post.id }, () => removePost(post.id, { authorId, author: post.author, postText: post.text })) : undefined} deleteLabel={post.isOwn ? "Удалить публикацию" : "Удалить пост (админ)"} blockUsername={role === "admin" ? authorUsername ?? undefined : undefined} onBlockAuthor={role === "admin" && authorUsername ? () => blockUser(authorId ?? authorUsername, post.author) : undefined} />
         </header>
 
         {renderTextWithHashtags(post.text)}

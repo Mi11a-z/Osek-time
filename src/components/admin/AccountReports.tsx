@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useLocalData } from "../../data/local-store";
-import { reportAccountUsername, dismissReport, removePost, restorePost, blockUser, unblockUser, accountReports, canViewAccountReports, reportReasons, useModeration } from "../../moderation";
+import { reportAccountUsername, dismissReport, removePost, restorePost, accountReports, canViewAccountReports, reportReasons, useModeration } from "../../moderation";
 import { BackHeader } from "../ui/BackHeader";
+import { BlockUserButton } from "./BlockUserButton";
+import { sharedApiRequest } from "@/src/lib/shared-api";
 
 const statuses = { new: "Новая", resolved: "Обработана", dismissed: "Отклонена" };
 const sections = [
@@ -103,9 +105,9 @@ export function AccountReports({ username }: { username: string }) {
                   {moderation.removed.includes(report.postId)
                     ? <button type="button" onClick={() => restorePost(report.postId)}>Восстановить пост</button>
                     : <button type="button" className="text-coral-deep" onClick={() => removePost(report.postId)}>Удалить пост</button>}
-                  {report.authorId && (moderation.blocked.includes(report.authorId)
-                    ? <button type="button" onClick={() => unblockUser(report.authorId!)}>Разблокировать автора</button>
-                    : <button type="button" className="text-coral-deep" onClick={() => blockUser(report.authorId!, report.postAuthor)}>Заблокировать автора</button>)}
+                  {report.authorId && (moderation.blocked.includes(reportAccountUsername(report, local) ?? report.authorId)
+                    ? <button type="button" onClick={() => void sharedApiRequest("/api/admin/moderation", { method: "POST", body: JSON.stringify({ action: "unblock-user", username: reportAccountUsername(report, local) ?? report.authorId }) }).then(() => window.location.reload()).catch((error) => window.alert(error instanceof Error ? error.message : "Не удалось снять блокировку."))}>Разблокировать автора</button>
+                    : <BlockUserButton username={reportAccountUsername(report, local) ?? report.authorId} label="Заблокировать автора" className="text-coral-deep" />)}
                 </div>}
               </li>
             ))}

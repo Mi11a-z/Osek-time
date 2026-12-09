@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../ui/Icon";
+import { BlockUserDialog } from "../admin/BlockUserDialog";
 
 type PostMenuProps = {
   onPin?: () => void;
@@ -10,20 +11,22 @@ type PostMenuProps = {
   onDelete?: () => void;
   onReport?: () => void;
   onBlockAuthor?: () => void; // только для админа
+  blockUsername?: string;
   shareUrl?: string;
   deleteLabel?: string;
   // header — «...» в шапке карточки (меню открывается вниз), footer — внизу карточки (вверх)
   variant?: "header" | "footer";
 };
 
-type Confirm = "delete" | "block" | null;
+type Confirm = "delete" | null;
 
 const itemClass = "block w-full cursor-pointer border-0 bg-transparent px-4 py-2.5 text-left hover:bg-peach";
 
-export function PostMenu({ onEdit, onDelete, onReport, onBlockAuthor, onPin, pinned, shareUrl, deleteLabel = "Удалить", variant = "footer" }: PostMenuProps) {
+export function PostMenu({ onEdit, onDelete, onReport, onBlockAuthor, blockUsername, onPin, pinned, shareUrl, deleteLabel = "Удалить", variant = "footer" }: PostMenuProps) {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [shareMessage, setShareMessage] = useState("");
+  const [blocking, setBlocking] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const header = variant === "header";
 
@@ -67,7 +70,6 @@ export function PostMenu({ onEdit, onDelete, onReport, onBlockAuthor, onPin, pin
 
   const confirmTexts = {
     delete: { title: "Удалить публикацию?", text: "Это действие нельзя отменить.", action: "Удалить", run: onDelete },
-    block: { title: "Заблокировать автора?", text: "Автор не сможет публиковать посты, а его публикации пропадут из ленты.", action: "Заблокировать", run: onBlockAuthor },
   } as const;
 
   return (
@@ -114,7 +116,7 @@ export function PostMenu({ onEdit, onDelete, onReport, onBlockAuthor, onPin, pin
               </button>
             )}
             {onBlockAuthor && (
-              <button type="button" role="menuitem" onClick={() => { setOpen(false); setConfirm("block"); }} className={`${itemClass} text-coral-deep`}>
+              <button type="button" role="menuitem" onClick={() => { setOpen(false); setBlocking(true); }} className={`${itemClass} text-coral-deep`}>
                 Заблокировать автора
               </button>
             )}
@@ -157,6 +159,7 @@ export function PostMenu({ onEdit, onDelete, onReport, onBlockAuthor, onPin, pin
           </div>
         </div>
       )}
+      {blocking && blockUsername && <BlockUserDialog username={blockUsername} onClose={() => setBlocking(false)} onBlocked={onBlockAuthor} />}
     </>
   );
 }

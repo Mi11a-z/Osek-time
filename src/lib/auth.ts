@@ -20,13 +20,18 @@ export async function currentUser(request: Request) {
   if (!token) return null;
   requireHttps(request);
   const session = await getPrisma().session.findUnique({ where: { tokenHash: hashToken(token) }, include: { user: true } });
-  if (!session || session.expiresAt.getTime() <= Date.now() || isBanned(session.user)) return null;
+  if (!session || session.expiresAt.getTime() <= Date.now()) return null;
   return session.user;
 }
 export async function requireUser(request: Request) {
   requireMutation(request);
   const user = await currentUser(request);
   if (!user) throw new ApiError(401, "Войдите в аккаунт, чтобы продолжить.");
+  return user;
+}
+export async function requireActiveUser(request: Request) {
+  const user = await requireUser(request);
+  if (isBanned(user)) throw new ApiError(403, "Аккаунт заблокирован. Создание и редактирование публикаций и комментариев недоступно до окончания блокировки.");
   return user;
 }
 export function publicUser(user: User) {

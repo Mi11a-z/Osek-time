@@ -22,8 +22,9 @@ export type ReportStatus = "new" | "resolved" | "dismissed";
 export type NewReport = { postId: number; postText: string; postAuthor: string; authorId: string | null; reason: ReportReason; details: string };
 export type Report = NewReport & { accountUsername?: string; localAccount?: boolean; id: string; reporter: string; createdAt: number; status: ReportStatus; resolution?: string };
 export type ModerationEvent = { id: string; createdAt: number; action: "report_received" | "report_dismissed" | "post_removed" | "post_restored" | "user_blocked" | "user_unblocked"; targetId?: string | null; targetLabel?: string; postId?: number; reportId?: string; reason?: ReportReason; postText?: string; description: string };
-type Snapshot = { ready: boolean; role: Role; reports: Report[]; history: ModerationEvent[]; removed: number[]; blocked: string[] };
-const EMPTY: Snapshot = { ready: false, role: "user", reports: [], history: [], removed: [], blocked: [] };
+export type BannedAccount = { username: string; displayName: string; bannedUntil: number | null; reason: string };
+type Snapshot = { ready: boolean; role: Role; reports: Report[]; history: ModerationEvent[]; removed: number[]; blocked: string[]; bannedUsers: BannedAccount[] };
+const EMPTY: Snapshot = { ready: false, role: "user", reports: [], history: [], removed: [], blocked: [], bannedUsers: [] };
 let snapshot = EMPTY;
 let loading = false;
 let roleOverride: Role | null = null;
@@ -42,7 +43,7 @@ async function refreshModeration() {
       return;
     }
     const data = await sharedApiRequest<Omit<Snapshot, "ready" | "role">>("/api/admin/moderation");
-    snapshot = { ready: true, role: roleOverride ?? role, reports: data.reports, removed: data.removed, blocked: data.blocked, history: data.history };
+    snapshot = { ready: true, role: roleOverride ?? role, reports: data.reports, removed: data.removed, blocked: data.blocked, bannedUsers: data.bannedUsers ?? [], history: data.history };
     emit();
   } catch {
     snapshot = { ...EMPTY, ready: true, role: (getSessionUser()?.role.toLowerCase() as Role | undefined) ?? "user" };

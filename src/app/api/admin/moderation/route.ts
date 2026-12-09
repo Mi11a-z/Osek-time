@@ -1,5 +1,5 @@
 import { apiError, apiJson, apiOptions, ApiError, isRecord, readJson, requireMutation } from "@/src/lib/api-response";
-import { currentUser } from "@/src/lib/auth";
+import { currentUser, isBanned } from "@/src/lib/auth";
 import { getPrisma } from "@/src/lib/prisma";
 
 export async function GET(request: Request) {
@@ -11,7 +11,7 @@ export async function GET(request: Request) {
     const [reports, hiddenPosts, bannedUsers, history] = await Promise.all([
       prisma.report.findMany({ include: { reporter: { select: { username: true } }, post: { include: { author: { select: { username: true, displayName: true } } } } }, orderBy: { createdAt: "desc" }, take: 500 }),
       prisma.post.findMany({ where: { isHidden: true }, select: { id: true } }),
-      prisma.user.findMany({ where: { status: "BANNED" }, select: { username: true } }),
+      prisma.user.findMany({ where: { status: "BANNED" }, select: { id: true, username: true, displayName: true, bannedUntil: true, status: true } }),
       prisma.moderationEvent.findMany({ orderBy: { createdAt: "desc" }, take: 500 }),
     ]);
     return apiJson(request, {
@@ -25,7 +25,11 @@ export async function GET(request: Request) {
         resolution: report.status === "NEW" ? undefined : "Рассмотрено администрацией",
       })),
       removed: hiddenPosts.map((post) => Number(post.id)),
-      blocked: bannedUsers.map((user) => user.username),
+      blocked: bannedUsers.filter(isBanned).map((user) => user.username),
+      bannedUsers: bannedUsers.filter(isBanned).map((user) => {
+        const event = history.find((item) => item.action === "user_blocked" && item.targetId === user.username);
+        return { username: user.username, displayName: user.displayName, bannedUntil: user.bannedUntil?.getTime() ?? null, reason: event?.reason ?? "Причина не указана" };
+      }),
       history: history.map((event) => ({
         id: event.id, createdAt: event.createdAt.getTime(), action: event.action,
         targetId: event.targetId, targetLabel: event.targetLabel,
@@ -70,9 +74,15 @@ export async function POST(request: Request) {
       if (!target) throw new ApiError(404, "Пользователь не найден в общей базе.");
       if (target.id === actor.id || target.role !== "USER") throw new ApiError(403, "Нельзя блокировать этот аккаунт.");
       const banned = data.action === "block-user";
-      await prisma.user.update({ where: { id: target.id }, data: { status: banned ? "BANNED" : "ACTIVE" } });
+      const durationMs: Record<string, number> = { "1h": 60 * 60_000, "1d": 24 * 60 * 60_000, "7d": 7 * 24 * 60 * 60_000, "30d": 30 * 24 * 60 * 60_000 };
+      const duration = typeof data.duration === "string" ? data.duration : "7d";
+      if (banned && ![...Object.keys(durationMs), "forever"].includes(duration)) throw new ApiError(400, "Выберите корректный срок блокировки.");
+      const reason = typeof data.reason === "string" ? data.reason.trim().slice(0, 100) : "";
+      if (banned && !reason) throw new ApiError(400, "Укажите причину блокировки.");
+      const bannedUntil = !banned || duration === "forever" ? null : new Date(Date.now() + durationMs[duration]!);
+      await prisma.user.update({ where: { id: target.id }, data: { status: banned ? "BANNED" : "ACTIVE", bannedUntil } });
       if (banned) await prisma.report.updateMany({ where: { post: { authorId: target.id }, status: "NEW" }, data: { status: "RESOLVED" } });
-      event = { action: banned ? "user_blocked" : "user_unblocked", targetId: target.username, targetLabel: target.displayName || target.username, description: banned ? "Аккаунт заблокирован администратором" : "Блокировка аккаунта снята" };
+      event = { action: banned ? "user_blocked" : "user_unblocked", targetId: target.username, targetLabel: target.displayName || target.username, reason: banned ? reason : undefined, description: banned ? `Аккаунт заблокирован администратором (${duration === "forever" ? "бессрочно" : duration})` : "Блокировка аккаунта снята" };
     } else {
       throw new ApiError(400, "Неизвестное действие.");
     }

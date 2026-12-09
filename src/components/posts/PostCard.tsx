@@ -90,7 +90,8 @@ export function PostCard({ post, variant, onHashtagClick, onCityClick, profileLa
             onReport={() => setReporting(true)}
             onDelete={post.isOwn ? () => saveAction(() => deleteSharedPost(post.id)) : isAdmin ? () => void runAdminAction("hide-post", { postId: post.id }, () => removePost(post.id, { authorId, author: post.author, postText: post.text })) : undefined}
             deleteLabel={post.isOwn ? "Удалить публикацию" : "Удалить пост (админ)"}
-            onBlockAuthor={isAdmin && authorUsername ? () => void runAdminAction("block-user", { username: authorUsername }, () => blockUser(authorId ?? authorUsername, post.author)) : undefined}
+            blockUsername={isAdmin ? authorUsername ?? undefined : undefined}
+            onBlockAuthor={isAdmin && authorUsername ? () => blockUser(authorId ?? authorUsername, post.author) : undefined}
           />
         }
       />

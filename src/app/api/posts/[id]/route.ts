@@ -1,12 +1,12 @@
 import { apiJson, apiOptions, apiError, readJson, isRecord } from "@/src/lib/api-response";
-import { requireUser } from "@/src/lib/auth";
+import { requireActiveUser } from "@/src/lib/auth";
 import { getPrisma } from "@/src/lib/prisma";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: Request, { params }: RouteContext) {
   try {
-    const user = await requireUser(request);
+    const user = await requireActiveUser(request);
     const { id } = await params;
     const postId = /^\d+$/.test(id) ? BigInt(id) : BigInt(0);
     const body: unknown = await readJson(request, 12_100_000);

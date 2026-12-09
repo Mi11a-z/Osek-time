@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { apiJson, apiOptions, apiError, readJson, isRecord } from "@/src/lib/api-response";
-import { currentUser, requireUser } from "@/src/lib/auth";
+import { currentUser, requireActiveUser } from "@/src/lib/auth";
 import { getPrisma } from "@/src/lib/prisma";
 import { postInclude, serializePost } from "@/src/lib/post-api";
 import { parsePoll } from "@/src/lib/polls";
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const user = await requireUser(request);
+    const user = await requireActiveUser(request);
     const body: unknown = await readJson(request, 12_100_000);
     if (!isRecord(body)) return apiJson(request, { error: "Некорректные данные поста." }, 400);
 

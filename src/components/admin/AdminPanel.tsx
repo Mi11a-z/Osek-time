@@ -3,13 +3,13 @@
 import Link from "next/link";
 import Image from "next/image";
 import { AdminChart } from './AdminChart';
+import { BlockUserButton } from './BlockUserButton';
 import { sharedApiRequest } from '@/src/lib/shared-api';
 import { useEffect, useState, useMemo } from "react";
 import { BackHeader } from "../ui/BackHeader";
 import { useLocalData, type LocalPost } from "../../data/local-store";
 import type { Post } from "../../data/posts";
 import {
-  blockUser,
   dismissReport,
   removePost,
   reportReasons,
@@ -51,7 +51,7 @@ function formatDate(ts: number) {
 }
 
 export function AdminPanel({ section = "overview" }: { section?: AdminSection }) {
-  const { ready, role, reports, removed, blocked, history } = useModeration();
+  const { ready, role, reports, removed, blocked, bannedUsers, history } = useModeration();
   const localData = useLocalData();
   const [dashboardStats, setDashboardStats] = useState<{
     users: { total: number; today: number; week: number; month: number };
@@ -369,10 +369,10 @@ export function AdminPanel({ section = "overview" }: { section?: AdminSection })
               <p className="py-[50px] text-center text-muted">Заблокированных пользователей нет.</p>
             ) : (
               <ul className="m-0 grid list-none gap-3 p-0">
-                {blocked.map((id) => (
-                  <li key={id} className={`flex items-center justify-between gap-3 ${adminCardClass}`}>
-                    <span className="[font-weight:var(--font-weights-bold)]">{id}</span>
-                    <button type="button" onClick={() => void sharedApiRequest("/api/admin/moderation", { method: "POST", body: JSON.stringify({ action: "unblock-user", username: id }) }).then(() => { unblockUser(id); window.location.reload(); }).catch((error) => window.alert(error instanceof Error ? error.message : "Не удалось снять блокировку."))} className={`${pillClass} border-line bg-transparent hover:border-coral`}>
+                {bannedUsers.map((account) => (
+                  <li key={account.username} className={`flex flex-wrap items-center justify-between gap-3 ${adminCardClass}`}>
+                    <div><strong className="block">{account.displayName || account.username} <span className="font-normal text-muted">@{account.username}</span></strong><span className="mt-1 block text-sm text-muted">Причина: {account.reason} · {account.bannedUntil === null ? "Бессрочно" : `до ${formatDate(account.bannedUntil)}`}</span></div>
+                    <button type="button" onClick={() => void sharedApiRequest("/api/admin/moderation", { method: "POST", body: JSON.stringify({ action: "unblock-user", username: account.username }) }).then(() => { unblockUser(account.username); window.location.reload(); }).catch((error) => window.alert(error instanceof Error ? error.message : "Не удалось снять блокировку."))} className={`${pillClass} border-line bg-transparent hover:border-coral`}>
                       Разблокировать
                     </button>
                   </li>
@@ -560,15 +560,7 @@ function ReportCard({
           <button type="button" onClick={() => void runAction("hide-post", { postId: report.postId }, () => removePost(report.postId, { authorId: report.authorId, author: report.postAuthor, postText: report.postText }))} className={`${pillClass} border-coral bg-coral text-on-coral hover:bg-coral-deep`}>
             Удалить пост
           </button>
-          <button
-            type="button"
-            disabled={!report.authorId}
-            title={report.authorId ? undefined : "Автор анонимный — блокировка недоступна"}
-            onClick={() => account && void runAction("block-user", { username: account }, () => blockUser(report.authorId!, report.postAuthor))}
-            className={`${pillClass} border-ink bg-transparent hover:bg-ink hover:text-on-ink disabled:cursor-not-allowed disabled:opacity-50`}
-          >
-            Заблокировать автора
-          </button>
+          {account && <BlockUserButton username={account} className={`${pillClass} border-ink bg-transparent hover:bg-ink hover:text-on-ink`} />}
           <button type="button" onClick={() => void runAction("dismiss-report", { reportId: report.id }, () => dismissReport(report.id))} className={`${pillClass} border-line bg-transparent hover:border-coral`}>
             Отклонить
           </button>
