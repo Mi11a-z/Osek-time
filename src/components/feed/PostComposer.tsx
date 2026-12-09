@@ -9,10 +9,10 @@ import { useRouter } from "next/navigation";
 import { useModeration } from "../../moderation";
 import { readDraft, writeDraft, type PostDraft } from "../../data/post-drafts";
 import { WaitingForServer } from "../ui/WaitingForServer";
+import { kazakhstanCities } from "../../data/cities";
 
 const composerClass = "grid gap-4 p-5 max-[480px]:p-4";
 const toolClass = "cursor-pointer rounded-[var(--radii-pill)] border border-line bg-transparent px-4 py-2 text-sm font-semibold hover:border-coral";
-const kazakhstanCities = ["Астана", "Алматы", "Шымкент", "Караганда", "Актобе", "Тараз", "Павлодар", "Усть-Каменогорск", "Семей", "Атырау", "Костанай", "Кызылорда", "Уральск", "Петропавловск", "Актау", "Темиртау", "Туркестан", "Кокшетау", "Талдыкорган", "Экибастуз", "Рудный", "Жезказган", "Жанаозен", "Балхаш", "Сатпаев"];
 
 const pencilClass = `pointer-events-none absolute top-[25px] left-6 size-[33px]
   max-[1240px]:left-[19px] max-[1240px]:w-7 max-[1000px]:top-[23px]

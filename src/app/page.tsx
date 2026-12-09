@@ -8,6 +8,7 @@ import {
 
 import { FeedHeader, type NavTab } from "../components/feed/FeedHeader";
 import { matchesCitySearch } from "../data/city-search";
+import { kazakhstanCities } from "../data/cities";
 import { containsHashtagPrefix } from "../hashtag";
 import { FeedToolbar } from "../components/feed/FeedToolbar";
 import type { FeedMode } from "../components/feed/FeedTabs";
@@ -175,7 +176,7 @@ function FeedContent({ section }: { section: FeedSection }) {
 
       <div className="mx-auto w-full [max-width:var(--layout-posts-max-width)]">
       <FeedToolbar
-        cities={[profile.city, ...posts.map((post) => post.city)]}
+        cities={[...kazakhstanCities, profile.city, ...posts.map((post) => post.city)]}
         onCitySelect={(city) => { setFreeSearch(""); updateFilters({ city: city === "Все города" ? null : city, tag: null }); }}
         searchQuery={searchQuery}
         onSearchChange={handleSearchChange}

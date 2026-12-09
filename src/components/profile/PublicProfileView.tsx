@@ -3,7 +3,7 @@
 import { CityLink } from "../posts/CityLink";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocalData } from "../../data/local-store";
 import { accountReports, canViewAccountReports, useModeration } from "../../moderation";
 import { followersOf, setFollowing, useFollowGraph } from "../../data/follows";
@@ -12,6 +12,8 @@ import { PostCard } from "../posts/PostCard";
 import { AuthorAvatar } from "../posts/AuthorAvatar";
 import { FollowListDialog, type FollowAccount } from "./FollowListDialog";
 import { AccountReportsLink } from "./AccountReportsLink";
+import { sharedApiRequest, SharedApiError } from "../../lib/shared-api";
+import type { PublicUser } from "../../data/public-user";
 
 export function PublicProfileView({ username }: { username: string }) {
   const local = useLocalData();
@@ -19,17 +21,27 @@ export function PublicProfileView({ username }: { username: string }) {
   const moderation = useModeration();
   const graph = useFollowGraph();
   const [list, setList] = useState<"following" | "followers" | null>(null);
-  const normalized = decodeURIComponent(username).toLowerCase();
+  const [lookup, setLookup] = useState<{ username: string; user: PublicUser | null; error?: string } | null>(null);
+  const normalized = username.toLowerCase();
+  useEffect(() => {
+    const controller = new AbortController();
+    void sharedApiRequest<{ user: PublicUser }>(`/api/users?username=${encodeURIComponent(normalized)}`, { signal: controller.signal })
+      .then(({ user }) => { if (!controller.signal.aborted) setLookup({ username: normalized, user }); })
+      .catch((error: unknown) => { if (!controller.signal.aborted) setLookup({ username: normalized, user: null, error: error instanceof SharedApiError && error.status === 404 ? undefined : "Не удалось загрузить профиль. Попробуйте позже." }); });
+    return () => controller.abort();
+  }, [normalized]);
   const authoredPosts = posts.filter((post) => post.named && (post.authorUsername ?? (post.isOwn ? profile.username : post.author.toLowerCase())).toLowerCase() === normalized);
-  const author = authoredPosts[0];
+  const author = lookup?.username === normalized ? lookup.user : null;
   const visiblePosts = authoredPosts.filter((post) => !moderation.removed.includes(post.id))
     .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
-  const authorName = author?.isOwn ? profile.name : author?.author ?? normalized;
+  const authorName = author?.displayName || normalized;
   const viewer = profile.username.toLowerCase();
+  const isOwn = Boolean(viewer) && viewer === normalized;
   const following = graph[normalized] ?? [];
   const followers = followersOf(graph, normalized);
   const accounts: FollowAccount[] = Array.from(new Map<string, FollowAccount>([
     { username: profile.username.toLowerCase(), name: profile.name, city: profile.city },
+    ...(author ? [{ username: normalized, name: authorName, city: author.city, avatar: author.avatar ?? undefined }] : []),
     ...posts.filter((post) => post.named).map((post) => ({ username: (post.authorUsername ?? (post.isOwn ? profile.username : post.author.toLowerCase())).toLowerCase(), name: post.isOwn ? profile.name : post.author, city: post.city, avatar: post.avatar })),
   ].map((account) => [account.username, account] as [string, FollowAccount])).values());
   const accountMap = new Map(accounts.map((account) => [account.username, account]));
@@ -42,8 +54,8 @@ export function PublicProfileView({ username }: { username: string }) {
     : undefined;
   const isFollowing = (graph[viewer] ?? []).includes(normalized);
 
-  if (!ready || !moderation.ready) return <main className="mx-auto max-w-3xl p-5"><BackHeader prefix="pf" /><p className="py-12 text-center text-muted">Загружаем профиль…</p></main>;
-  if (!author) return <main className="mx-auto max-w-3xl p-5"><BackHeader prefix="pf" /><p className="py-12 text-center text-muted">Профиль не найден.</p></main>;
+  if (!ready || !moderation.ready || lookup?.username !== normalized) return <main className="mx-auto max-w-3xl p-5"><BackHeader prefix="pf" /><p className="py-12 text-center text-muted">Загружаем профиль…</p></main>;
+  if (!author) return <main className="mx-auto max-w-3xl p-5"><BackHeader prefix="pf" /><p className="py-12 text-center text-muted">{lookup.error ?? "Профиль не найден."}</p></main>;
 
   return <main className="mx-auto [max-width:var(--layout-profile-max-width)] [padding:var(--layout-profile-padding)]">
     <BackHeader prefix="pf" />
@@ -56,11 +68,11 @@ export function PublicProfileView({ username }: { username: string }) {
         </>}
       </div>
       <div className="flex flex-wrap items-center gap-5 p-6">
-        <AuthorAvatar author={authorName} src={author?.avatar} className="size-24 shrink-0 rounded-full border-4 border-surface object-cover" />
-        <div className="min-w-0 flex-1"><h1 className="m-0 font-display text-3xl font-bold">{authorName}</h1><p className="mb-0 mt-1 text-muted">@{normalized} · <CityLink city={author.city} /></p><p className="mb-0 mt-3 text-sm text-muted">Профиль автора публикаций</p></div>
+        <AuthorAvatar author={authorName} src={author.avatar ?? undefined} className="size-24 shrink-0 rounded-full border-4 border-surface object-cover" />
+        <div className="min-w-0 flex-1"><h1 className="m-0 font-display text-3xl font-bold">{authorName}</h1><p className="mb-0 mt-1 text-muted">@{normalized} · <CityLink city={author.city} /></p>{author.bio && <p className="mb-0 mt-3 text-sm text-muted whitespace-pre-wrap">{author.bio}</p>}</div>
         <div className="flex flex-col items-stretch gap-2">
-          {author?.isOwn ? <Link href="/profile" className="rounded-full border border-line px-4 py-2 text-center font-semibold text-inherit no-underline hover:border-coral">Мой профиль</Link> : <button type="button" onClick={() => setFollowing(viewer, normalized, !isFollowing)} className={`rounded-full px-5 py-2.5 font-bold ${isFollowing ? "border border-line bg-transparent text-ink hover:border-coral" : "border-0 bg-coral text-on-coral hover:bg-coral-deep"}`}>{isFollowing ? "Отписаться" : "Подписаться"}</button>}
-          {!author.isOwn && <Link href={viewer ? `/messages/${encodeURIComponent(normalized)}` : "/profile"} className="rounded-full border border-line px-4 py-2 text-center font-semibold text-inherit no-underline hover:border-coral">Написать</Link>}
+          {isOwn ? <Link href="/profile" className="rounded-full border border-line px-4 py-2 text-center font-semibold text-inherit no-underline hover:border-coral">Мой профиль</Link> : <button type="button" onClick={() => setFollowing(viewer, normalized, !isFollowing)} className={`rounded-full px-5 py-2.5 font-bold ${isFollowing ? "border border-line bg-transparent text-ink hover:border-coral" : "border-0 bg-coral text-on-coral hover:bg-coral-deep"}`}>{isFollowing ? "Отписаться" : "Подписаться"}</button>}
+          {!isOwn && <Link href={viewer ? `/messages/${encodeURIComponent(normalized)}` : "/profile"} className="rounded-full border border-line px-4 py-2 text-center font-semibold text-inherit no-underline hover:border-coral">Написать</Link>}
           {reportsCount !== undefined && normalized !== viewer && <AccountReportsLink username={normalized} count={reportsCount} />}
         </div>
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocalData } from "../../data/local-store";
 import { matchesCitySearch, normalizeCity } from "../../data/city-search";
@@ -9,6 +9,7 @@ import { useModeration } from "../../moderation";
 import { sharedApiRequest } from "../../lib/shared-api";
 import { AuthorAvatar } from "../posts/AuthorAvatar";
 import { Icon } from "../ui/Icon";
+import type { PublicUser } from "../../data/public-user";
 
 type Suggestion = { key: string; kind: "user" | "city" | "post" | "tag" | "history"; label: string; detail?: string; avatar?: string; href?: string; value?: string; username?: string; postId?: number };
 type Props = { className: string; value: string; onChange: (value: string) => void; cities: string[]; onCitySelect: (city: string) => void };
@@ -25,7 +26,19 @@ export function SearchSuggestions({ className, value, onChange, cities, onCitySe
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [history, setHistory] = useState<SearchHistoryEntry[]>([]);
+  const [userResults, setUserResults] = useState<{ query: string; users: PublicUser[]; failed?: boolean } | null>(null);
   const query = value.trim().replace(/^[@#]/, "").toLocaleLowerCase("ru");
+  const searchUsers = Boolean(query) && !value.trim().startsWith("#");
+  useEffect(() => {
+    if (!searchUsers) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void sharedApiRequest<{ users: PublicUser[] }>(`/api/users?q=${encodeURIComponent(query)}`, { signal: controller.signal })
+        .then(({ users }) => { if (!controller.signal.aborted) setUserResults({ query, users }); })
+        .catch(() => { if (!controller.signal.aborted) setUserResults({ query, users: [], failed: true }); });
+    }, 250);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [query, searchUsers]);
   const ownBlocked = moderation.blocked.includes(local.profile.username) || moderation.blocked.includes(local.profile.name);
   const visiblePosts = local.ready && moderation.ready ? local.posts.filter((post) => !moderation.removed.includes(post.id) && !(post.isOwn && ownBlocked) && !(post.named && (moderation.blocked.includes(post.author) || moderation.blocked.includes(post.authorUsername ?? "")))) : [];
   const accounts = new Map<string, Suggestion>();
@@ -40,10 +53,14 @@ export function SearchSuggestions({ className, value, onChange, cities, onCitySe
     const postTags = new Set(`${post.text} ${post.question ?? ""}`.toLowerCase().match(/#[\p{L}\p{N}_][\p{L}\p{M}\p{N}_]*/gu) ?? []);
     for (const tag of postTags) tags.set(tag, (tags.get(tag) ?? 0) + 1);
   }
+  if (userResults?.query === query) for (const user of userResults.users) {
+    if (moderation.blocked.some((name) => name.toLowerCase() === user.username.toLowerCase())) continue;
+    accounts.set(user.username.toLowerCase(), { key: `user:${user.username}`, kind: "user", username: user.username, label: `@${user.username}`, detail: user.displayName || user.username, avatar: user.avatar ?? undefined, href: user.username.toLowerCase() === local.profile.username.toLowerCase() ? "/profile" : `/user/${encodeURIComponent(user.username)}` });
+  }
   const raw = value.trim();
   const searching = Boolean(query) || raw.startsWith("#");
   const groups: { label: string; items: Suggestion[] }[] = searching ? [
-    { label: "Люди", items: raw.startsWith("#") ? [] : [...accounts.values()].filter((item) => `${item.label} ${item.detail}`.toLocaleLowerCase("ru").includes(query)).slice(0, 4) },
+    { label: "Люди", items: raw.startsWith("#") || userResults?.query !== query ? [] : userResults.users.flatMap((user) => { const item = accounts.get(user.username.toLowerCase()); return item ? [item] : []; }) },
     { label: "Города", items: raw.startsWith("@") ? [] : uniqueCities.filter((city) => matchesCitySearch(city, query)).slice(0, 4).map((city) => ({ key: `city:${normalizeCity(city)}`, kind: "city", label: city, detail: "Публикации города", value: city })) },
     { label: "Публикации", items: raw.startsWith("@") ? [] : visiblePosts.filter((post) => `${post.text} ${post.question ?? ""}`.toLocaleLowerCase("ru").includes(raw.toLocaleLowerCase("ru"))).slice(0, 4).map((post) => ({ key: `post:${post.id}`, kind: "post", postId: post.id, label: post.text.trim() || post.question?.trim() || "Публикация", detail: `${!post.named ? "Аноним" : post.author} · ${post.city}`, href: `/post/${post.id}` })) },
     { label: "Хэштеги", items: raw.startsWith("@") ? [] : [...tags].filter(([tag]) => query ? tag.slice(1).startsWith(query) : raw.startsWith("#")).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([tag, count]) => ({ key: `tag:${tag}`, kind: "tag", label: tag, detail: `Публикаций: ${count}`, value: tag })) },
@@ -109,8 +126,10 @@ export function SearchSuggestions({ className, value, onChange, cities, onCitySe
           })}</ul>
         </li>)}
       </ul>
-      {searching && !items.length && <p role="status" className="m-0 px-4 py-5 text-sm text-muted">В загруженных публикациях ничего не найдено. Попробуйте другой запрос.</p>}
-      {searching && <p className="m-0 border-t border-line px-4 py-3 text-xs text-muted">Поиск среди загруженных публикаций. Нажмите Enter, чтобы сохранить запрос.</p>}
+      {searchUsers && userResults?.query !== query && <p role="status" className="m-0 px-4 py-3 text-sm text-muted">Ищем пользователей…</p>}
+      {searchUsers && userResults?.query === query && userResults.failed && <p role="status" className="m-0 px-4 py-3 text-sm text-muted">Не удалось загрузить пользователей. Попробуйте ещё раз.</p>}
+      {searching && !items.length && (!searchUsers || userResults?.query === query) && !(searchUsers && userResults?.failed) && <p role="status" className="m-0 px-4 py-5 text-sm text-muted">Ничего не найдено. Попробуйте другой запрос.</p>}
+      {searching && <p className="m-0 border-t border-line px-4 py-3 text-xs text-muted">Пользователи ищутся по всем аккаунтам, публикации и хэштеги — среди загруженных постов.</p>}
     </div>}
   </div>;
 }
