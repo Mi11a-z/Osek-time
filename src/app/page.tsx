@@ -166,6 +166,7 @@ function FeedContent({ section }: { section: FeedSection }) {
       <FeedHeader
         activeNav={activeNav}
         feedMode={feedMode}
+        onHomeNavigate={() => { setFreeSearch(""); setFeedMode("recommended"); }}
         onFeedModeChange={(mode) => {
           setFeedMode(mode);
           if (section !== "feed") router.push(`/${queryString ? `?${queryString}` : ""}`);

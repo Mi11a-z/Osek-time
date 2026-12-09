@@ -15,10 +15,12 @@ export function FeedHeader({
   activeNav,
   feedMode,
   onFeedModeChange,
+  onHomeNavigate,
 }: {
   activeNav: NavTab;
   feedMode?: FeedMode;
   onFeedModeChange?: (mode: FeedMode) => void;
+  onHomeNavigate?: () => void;
 }) {
   const { theme, toggleTheme } = useTheme();
   const { profile, avatar } = useLocalData();
@@ -27,7 +29,7 @@ export function FeedHeader({
 
   return (
     <header className="grid grid-cols-[84px_minmax(0,1fr)_auto] items-center gap-5 pb-3 pt-2 max-[1000px]:gap-3 max-[640px]:grid-cols-[56px_minmax(0,1fr)_auto] max-[640px]:gap-2">
-      <Link href="/" aria-label="На главную — Osek Time" className="grid size-20 place-items-center justify-self-center overflow-hidden rounded-[15px] no-underline max-[640px]:col-start-1 max-[640px]:row-start-1 max-[480px]:size-14">
+      <Link href="/" onNavigate={onHomeNavigate} aria-label="На главную — Osek Time" className="grid size-20 place-items-center justify-self-center overflow-hidden rounded-[15px] no-underline max-[640px]:col-start-1 max-[640px]:row-start-1 max-[480px]:size-14">
         <Image src="/osek-icon.svg" alt="Osek Time" width={80} height={80} priority className="size-full object-contain" />
       </Link>
 
